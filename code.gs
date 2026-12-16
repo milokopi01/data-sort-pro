@@ -1,33 +1,42 @@
 /**
+ * Dashboard Data Sekolah v24 — Code.gs v5.1
+ * Tetapan utama: tiga baris di bawah sahaja yang perlu disemak.
+ */
+const DRIVE_FOLDER_ID = '1D3Oil68leR49qiMST39V8CqqoOr4qdrX'; // Baris 5: folder Google Drive arkib Master Admin
+const SHEET_ID = '1nNUmEtJhns6USe4ktCpVIPwp3E3LqArBYIRnYWEyqYQ'; // Baris 6: Google Sheet log arkib Master Admin
+const MASTER_PASSWORD = '202020'; // Baris 7: kata laluan Master Admin
+
+/**
  * ============================================================================
  * BACKEND DASHBOARD DATA SEKOLAH v24 — ARKIB MASTER ADMIN SAHAJA
- * Versi Code.gs: 5.0
  * ----------------------------------------------------------------------------
- * PERUBAHAN BESAR v24:
  * - Pengguna biasa sort data dalam PERANTI MASING-MASING sahaja (index.html).
  *   Data mereka TIDAK lagi disimpan sebagai data berkongsi yang boleh dilihat
  *   pengguna lain. Semua tindakan data berkongsi versi lama DITUTUP di sini.
  * - Setiap fail Excel yang dimuat naik, salinan fail ASAL diarkibkan automatik
- *   ke folder arkib dalam akaun pemilik skrip ini.
- * - Hanya Master Admin (kata laluan di bawah, disemak di pelayan) boleh
+ *   ke folder Google Drive pada baris ke-5. Log setiap arkib direkod dalam
+ *   tab ARKIB_MASTER pada Google Sheet baris ke-6.
+ * - Hanya Master Admin (kata laluan baris ke-7, disemak di pelayan) boleh
  *   menyenaraikan, memanggil balik, memuat turun atau memadam arkib.
  *
  * CARA PASANG (WAJIB):
- * 1. Tukar MASTER_PASSWORD di bawah kepada kata laluan rahsia anda sendiri.
- *    JANGAN muat naik Code.gs ini ke GitHub/repo awam selepas kata laluan diisi.
- *    Tampal Code.gs ini HANYA dalam editor Apps Script.
+ * 1. JANGAN muat naik Code.gs ini ke GitHub/repo awam kerana baris ke-7
+ *    mengandungi kata laluan Master Admin. Tampal Code.gs ini HANYA dalam
+ *    editor Apps Script.
  * 2. Jalankan fungsi setupArkibMaster() SEKALI dalam editor Apps Script dan
- *    benarkan kebenaran yang diminta (folder arkib akan dicipta automatik).
+ *    benarkan kebenaran yang diminta. Fungsi ini menyemak folder baris ke-5,
+ *    menyemak Sheet baris ke-6 dan menyediakan tab log ARKIB_MASTER.
  * 3. Deploy > Manage deployments > Edit > New version. URL Web App kekal sama.
  *    Tetapan: Execute as = Me, Who has access = Anyone.
  * ============================================================================
  */
 
 const CONFIG = {
-  // WAJIB TUKAR sebelum deploy. Selagi nilai ini tidak ditukar, log masuk
-  // Master Admin akan ditolak oleh pelayan.
-  MASTER_PASSWORD: 'TUKAR_KATA_LALUAN_MASTER_ADMIN',
+  MASTER_PASSWORD: MASTER_PASSWORD,
+  DRIVE_FOLDER_ID: DRIVE_FOLDER_ID,
+  SHEET_ID: SHEET_ID,
   ARCHIVE_FOLDER_NAME: 'Arkib Excel Dashboard Data Sekolah — Master Admin',
+  ARCHIVE_LOG_SHEET_NAME: 'ARKIB_MASTER',
   MAX_ARCHIVE_BYTES: 25 * 1024 * 1024,
   MAX_CHUNK_BYTES: 1024 * 1024,
   TOKEN_TTL_MS: 12 * 60 * 60 * 1000
@@ -39,15 +48,16 @@ const MIME_BY_EXT = {
   csv: 'text/csv'
 };
 
-/** Jalankan SEKALI dalam editor Apps Script untuk cipta folder arkib + beri kebenaran. */
+/** Jalankan SEKALI dalam editor Apps Script untuk semak folder + Sheet dan beri kebenaran. */
 function setupArkibMaster() {
   const folder = getArchiveFolder_();
-  const pwReady = CONFIG.MASTER_PASSWORD &&
-    CONFIG.MASTER_PASSWORD !== 'TUKAR_KATA_LALUAN_MASTER_ADMIN';
-  return 'Folder arkib sedia: "' + folder.getName() + '". ' +
+  const logSheet = getArchiveLogSheet_();
+  const pwReady = !!CONFIG.MASTER_PASSWORD;
+  return 'Folder arkib baris ke-5 sedia: "' + folder.getName() + '". ' +
+    'Google Sheet baris ke-6 sedia, tab log: "' + logSheet.getName() + '". ' +
     (pwReady
-      ? 'Kata laluan Master Admin sudah ditetapkan. Seterusnya Deploy New version.'
-      : 'AMARAN: kata laluan Master Admin BELUM ditukar dalam Code.gs — log masuk Master akan ditolak sehingga anda menukarnya.');
+      ? 'Kata laluan Master Admin baris ke-7 sudah ditetapkan. Seterusnya Deploy New version.'
+      : 'AMARAN: kata laluan Master Admin baris ke-7 kosong — log masuk Master akan ditolak.');
 }
 
 /** Semakan kesihatan ringkas (tiada data didedahkan). */
@@ -56,7 +66,7 @@ function doGet(e) {
     status: 'ok',
     app: 'dashboard-data-sekolah',
     message: 'API arkib Master Admin aktif.',
-    version: '5.0'
+    version: '5.1'
   });
 }
 
@@ -114,6 +124,25 @@ function jsonResponse_(obj) {
  * FOLDER ARKIB
  * ========================================================================== */
 function getArchiveFolder_() {
+  // Folder yang Naim tetapkan pada baris ke-5 ialah folder arkib rasmi.
+  // Jika folder itu tidak dapat dicapai, berhenti dengan ralat jelas —
+  // jangan senyap-senyap cipta folder lain yang Master Admin tidak semak.
+  const configuredId = String(CONFIG.DRIVE_FOLDER_ID || '').trim();
+  if (configuredId) {
+    let folder;
+    try {
+      folder = DriveApp.getFolderById(configuredId);
+    } catch (e) {
+      throw new Error('Folder Google Drive baris ke-5 tidak dapat dicapai. Semak ID folder dan pastikan akaun pemilik skrip mempunyai akses editor.');
+    }
+    if (folder.isTrashed()) {
+      throw new Error('Folder Google Drive baris ke-5 berada dalam tong sampah. Pulihkan folder itu atau tukar ID pada baris ke-5.');
+    }
+    PropertiesService.getScriptProperties().setProperty('ARCHIVE_FOLDER_ID', folder.getId());
+    return folder;
+  }
+
+  // Sandaran hanya jika baris ke-5 dikosongkan.
   const props = PropertiesService.getScriptProperties();
   const savedId = props.getProperty('ARCHIVE_FOLDER_ID');
   if (savedId) {
@@ -138,6 +167,79 @@ function getArchiveFolder_() {
     return folder;
   } finally {
     lock.releaseLock();
+  }
+}
+
+/* ============================================================================
+ * LOG ARKIB DALAM GOOGLE SHEET BARIS KE-6
+ * Tab ARKIB_MASTER hanya log pentadbir: satu baris bagi setiap fail arkib.
+ * Data sort pengguna tetap dalam peranti masing-masing, bukan dalam Sheet ini.
+ * ========================================================================== */
+const ARCHIVE_LOG_HEADERS = [
+  'Masa Arkib', 'Nama Fail Arkib', 'Nama Fail Asal', 'Nama Paparan',
+  'Cara Simpan', 'Bilangan Rekod', 'Bilangan Kolum', 'Kod Sekolah',
+  'Nama Sekolah', 'Jumlah Sekolah', 'ID Peranti', 'Saiz Fail (bait)',
+  'ID Fail Drive', 'Status'
+];
+
+function getArchiveLogSheet_() {
+  const sheetId = String(CONFIG.SHEET_ID || '').trim();
+  if (!sheetId) throw new Error('ID Google Sheet baris ke-6 kosong.');
+  let ss;
+  try {
+    ss = SpreadsheetApp.openById(sheetId);
+  } catch (e) {
+    throw new Error('Google Sheet baris ke-6 tidak dapat dicapai. Semak ID Sheet dan pastikan akaun pemilik skrip mempunyai akses editor.');
+  }
+  let sheet = ss.getSheetByName(CONFIG.ARCHIVE_LOG_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(CONFIG.ARCHIVE_LOG_SHEET_NAME);
+  const firstRow = sheet.getRange(1, 1, 1, ARCHIVE_LOG_HEADERS.length).getValues()[0];
+  const headerMatches = ARCHIVE_LOG_HEADERS.every(function (h, i) {
+    return String(firstRow[i] || '') === h;
+  });
+  if (!headerMatches) {
+    const rowIsEmpty = firstRow.every(function (v) { return String(v || '') === ''; });
+    if (!rowIsEmpty) {
+      throw new Error('Tab ' + CONFIG.ARCHIVE_LOG_SHEET_NAME + ' dalam Google Sheet baris ke-6 sudah mempunyai kandungan lain. Kosongkan tab itu atau namakan semula tab sedia ada.');
+    }
+    sheet.getRange(1, 1, 1, ARCHIVE_LOG_HEADERS.length).setValues([ARCHIVE_LOG_HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function logArchiveToSheet_(sess, fileId) {
+  const meta = sess.meta || {};
+  const sheet = getArchiveLogSheet_();
+  sheet.appendRow([
+    new Date(),
+    sess.archiveName || '',
+    meta.originalName || '',
+    meta.displayName || '',
+    meta.modeLabel || meta.mode || '',
+    Number(meta.rows) || 0,
+    Number(meta.cols) || 0,
+    meta.kodSekolah || '',
+    meta.namaSekolah || '',
+    Number(meta.jumlahSekolah) || 0,
+    meta.deviceId || '',
+    Number(sess.size) || 0,
+    fileId || '',
+    'AKTIF'
+  ]);
+}
+
+function markArchiveDeletedInSheet_(fileId) {
+  const sheet = getArchiveLogSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+  const idColumn = ARCHIVE_LOG_HEADERS.indexOf('ID Fail Drive') + 1;
+  const statusColumn = ARCHIVE_LOG_HEADERS.indexOf('Status') + 1;
+  const ids = sheet.getRange(2, idColumn, lastRow - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0] || '') === String(fileId || '')) {
+      sheet.getRange(i + 2, statusColumn).setValue('DIPADAM');
+    }
   }
 }
 
@@ -221,7 +323,7 @@ function archiveBegin_(req) {
   const uploadId = 'UP-' + Utilities.getUuid();
   CacheService.getScriptCache().put(uploadId, JSON.stringify({
     url: sessionUrl, size: size, nextOffset: 0, mimeType: mimeType,
-    archiveName: archiveName, createdAt: Date.now()
+    archiveName: archiveName, meta: meta, createdAt: Date.now()
   }), 21600);
   return { status: 'success', uploadId: uploadId, archiveName: archiveName };
 }
@@ -268,7 +370,21 @@ function archiveChunk_(req) {
     cache.remove(uploadId);
     let fileId = '';
     try { fileId = JSON.parse(res.getContentText()).id || ''; } catch (e) {}
-    return { status: 'success', nextOffset: sess.size, done: true, fileId: fileId };
+    // Fail arkib sudah siap dalam folder baris ke-5. Log Sheet baris ke-6
+    // ialah rekod pentadbir; jika log gagal, arkib tidak dibatalkan, tetapi
+    // hasil log dilaporkan supaya kegagalan itu tidak senyap.
+    let sheetLogged = true;
+    let sheetLogError = '';
+    try {
+      logArchiveToSheet_(sess, fileId);
+    } catch (e) {
+      sheetLogged = false;
+      sheetLogError = e.message;
+    }
+    return {
+      status: 'success', nextOffset: sess.size, done: true, fileId: fileId,
+      sheetLogged: sheetLogged, sheetLogError: sheetLogError
+    };
   }
   return { status: 'error', message: 'Gagal menghantar bahagian arkib (kod ' + code + ').' };
 }
@@ -319,11 +435,10 @@ function verifyMasterToken_(token) {
 }
 
 function masterLogin_(req) {
-  if (!CONFIG.MASTER_PASSWORD ||
-      CONFIG.MASTER_PASSWORD === 'TUKAR_KATA_LALUAN_MASTER_ADMIN') {
+  if (!CONFIG.MASTER_PASSWORD) {
     return {
       status: 'error',
-      message: 'Kata laluan Master Admin belum ditetapkan. Tukar MASTER_PASSWORD dalam Code.gs (editor Apps Script sahaja, jangan muat naik ke repo awam), kemudian Deploy New version.'
+      message: 'Kata laluan Master Admin baris ke-7 kosong. Isi kata laluan dalam Code.gs (editor Apps Script sahaja, jangan muat naik ke repo awam), kemudian Deploy New version.'
     };
   }
   const given = String(req.password || '');
@@ -443,5 +558,15 @@ function masterDelete_(req) {
   const file = getArchiveFileChecked_(req.fileId);
   const name = file.getName();
   file.setTrashed(true);
-  return { status: 'success', message: 'Fail arkib "' + name + '" telah dipadam.' };
+  let sheetLogUpdated = true;
+  try {
+    markArchiveDeletedInSheet_(file.getId());
+  } catch (e) {
+    sheetLogUpdated = false;
+  }
+  return {
+    status: 'success',
+    message: 'Fail arkib "' + name + '" telah dipadam.',
+    sheetLogUpdated: sheetLogUpdated
+  };
 }
