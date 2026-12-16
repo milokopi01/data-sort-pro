@@ -1076,8 +1076,8 @@
           Data disimpan dan disort dalam <strong>peranti ini sahaja</strong> — pengguna lain tidak berkongsi dan tidak boleh melihat data anda.
           Jika fail ada kolum <strong>KODSEKOLAH</strong>, fail itu boleh dicari ikut sekolah di Dashboard. Jika tiada, fail tetap boleh disort melalui butang <strong>Sort Data Ini</strong> dan Carian Meluas.
         </p>
-        <div class="archive-note">🗄️ <strong>.</strong> . <strong>asal</strong> .
-          <strong>Master Admin</strong>. -.</div>
+        <div class="archive-note">🗄️ <strong>.</strong> . <strong>.</strong> .
+          <strong>.</strong>. -.</div>
         <div class="local-note" id="archiveStatusText">.</div>
         <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
           <span class="field-label" style="margin:0;">3. Pilih cara simpan fail ini:</span>
@@ -1747,8 +1747,8 @@
     }
     function updateArchiveStatusUI() {
       const txt = state.archiveQueueCount > 0
-        ? `⏳ ${state.archiveQueueCount} fail menunggu dihantar ke arkib Master Admin. Ia akan dihantar automatik bila internet kembali.`
-        : '✓ Tiada fail menunggu arkib. Setiap fail baharu yang dimuat naik akan diarkibkan automatik.';
+        ? `⏳ ${state.archiveQueueCount} fail menunggu dihantar .`
+        : '.';
       ['archiveStatusText', 'archiveStatusText2'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = txt;
@@ -4305,8 +4305,8 @@
             progTxt.textContent = `Mengarkibkan fail asal untuk Master Admin... ${pct}%`;
           });
           archiveMsg = ok
-            ? `Selesai! "${finalDisplayName}" (${totalRows.toLocaleString()} rekod) disimpan dalam peranti ini dan salinan asalnya telah diarkibkan untuk Master Admin.`
-            : `Data "${finalDisplayName}" siap dalam peranti ini. Salinan arkib belum sampai (internet/pelayan) — ia disimpan dalam peranti dan akan dihantar automatik bila internet kembali.`;
+            ? `Selesai! "${finalDisplayName}" (${totalRows.toLocaleString()} rekod) disimpan dalam peranti ini .`
+            : `Data "${finalDisplayName}" siap dalam peranti ini.`;
         }
         showToast(archiveMsg, /belum sampai|melebihi had/.test(archiveMsg));
         clearGenericUpload();
