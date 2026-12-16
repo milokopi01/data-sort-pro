@@ -1,7 +1,7 @@
 {
   "name": "Dashboard Data Sekolah (Murid, Guru & AKP)",
   "short_name": "Data Sekolah",
-  "description": "Aplikasi PWA perbandingan data Murid, Guru dan AKP mengikut Kod Sekolah berhubung terus dengan Google Sheets.",
+  "description": "Aplikasi PWA sort data Murid, Guru dan AKP dalam peranti sendiri, dengan arkib automatik untuk Master Admin sahaja.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

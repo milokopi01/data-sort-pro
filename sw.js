@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dashboard-sekolah-v23';
+const CACHE_NAME = 'dashboard-sekolah-v24';
 const APP_SHELL = [
   './',
   './index.html',

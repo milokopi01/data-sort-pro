@@ -166,89 +166,9 @@
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), var(--shadow-inset);
     }
 
-    /* ================= SKRIN KUNCI KESELAMATAN (101010) ================= */
-    #lockScreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at top, #ffffff 0%, #eef3fb 100%);
-    }
-
-    .lock-card {
-      width: 100%;
-      max-width: 410px;
-      padding: 36px 28px;
-      text-align: center;
-    }
-
-    .lock-emblem {
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 18px;
-      border-radius: 22px;
-      background: linear-gradient(145deg, #ffffff, #e6eefb);
-      border: 1px solid #dbe4f3;
-      border-bottom: 4px solid #cbd5e1;
-      box-shadow: 0 12px 24px -8px rgba(29, 78, 216, 0.22);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--primary);
-    }
-
-    .lock-card h1 {
-      font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    .lock-card p {
-      font-size: 0.88rem;
-      color: var(--text-sub);
-      margin-bottom: 24px;
-    }
-
-    .pin-wrap {
-      position: relative;
-      margin-bottom: 14px;
-    }
-
-    .pin-input {
-      text-align: center;
-      font-size: 1.35rem;
-      letter-spacing: 0.35em;
-      font-weight: 800;
-      padding-right: 44px;
-    }
-
-    .pin-toggle {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 4px;
-    }
-
-    .error-msg {
-      color: var(--danger);
-      font-size: 0.84rem;
-      font-weight: 600;
-      min-height: 20px;
-      margin-bottom: 10px;
-    }
-
     /* ================= SUSUN ATUR UTAMA ================= */
     #appShell {
-      display: none;
+      display: block;
       max-width: 1440px;
       margin: 0 auto;
       padding: 18px 18px 80px;
@@ -826,7 +746,7 @@
     table.sample-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 420px; }
     table.sample-table th { background: #f1f5f9; text-align: left; padding: 8px 10px; border-bottom: 2px solid #cbd5e1; white-space: nowrap; font-weight: 800; }
     table.sample-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-    .file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 14px; }
+    .file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
     .file-card { padding: 18px; display: flex; flex-direction: column; gap: 11px; }
     .file-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .file-card-head h4 { font-size: 1rem; font-weight: 800; }
@@ -991,36 +911,19 @@
     /* ================= MOD CETAK LAPORAN ================= */
     @media print {
       body { background: #ffffff !important; }
-      .topbar, .search-panel, .control-bar, .section-tools, .pagination-bar, #lockScreen, #toast { display: none !important; }
+      .topbar, .search-panel, .control-bar, .section-tools, .pagination-bar, #masterModal, #toast { display: none !important; }
       .card-3d { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
       .table-wrapper { overflow: visible !important; }
       table.data-table { min-width: auto !important; font-size: 9pt !important; }
     }
+    .archive-note { font-size:.84rem; background:#fffbeb; border:1.5px solid #fcd34d; color:#92400e;
+      border-radius:12px; padding:10px 13px; margin-top:12px; font-weight:600; line-height:1.55; }
+    .local-note { font-size:.84rem; background:#ecfdf5; border:1.5px solid #6ee7b7; color:#065f46;
+      border-radius:12px; padding:10px 13px; margin-top:12px; font-weight:600; line-height:1.55; }
+    .error-msg { color:var(--danger); font-size:.84rem; font-weight:600; min-height:20px; margin-bottom:10px; }
   </style>
 </head>
 <body>
-
-  <!-- ================= SKRIN LOG MASUK KESELAMATAN ================= -->
-  <div id="lockScreen">
-    <div class="card-3d lock-card">
-      <div class="lock-emblem">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-      </div>
-      <h1>Dashboard Data Sekolah</h1>
-      <p>Akses terhad. Sila masukkan kata laluan keselamatan untuk membuka pangkalan data Murid, Guru & AKP.</p>
-      <div class="pin-wrap">
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="12" class="input-3d pin-input" placeholder="••••••" autocomplete="off" />
-        <button type="button" class="pin-toggle" id="togglePinVis" title="Tunjuk/Sembunyi Kata Laluan">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
-      <div id="pinError" class="error-msg"></div>
-      <button id="btnUnlock" class="btn-3d btn-primary" style="width:100%;">Buka Aplikasi</button>
-    </div>
-  </div>
 
   <!-- ================= APLIKASI UTAMA ================= -->
   <div id="appShell">
@@ -1034,22 +937,23 @@
         </div>
         <div class="brand-text">
           <h2>Sistem Dashboard Data Sekolah</h2>
-          <span>Analisis Bersepadu Murid • Guru • AKP</span>
+          <span>Data Peranti Sendiri • Murid • Guru • AKP</span>
         </div>
       </div>
 
       <nav class="nav-pills" aria-label="Menu Utama">
         <button class="nav-pill active" data-view="dashboard">📊 Dashboard</button>
         <button class="nav-pill" data-view="upload">📤 Muat Naik Excel</button>
+        <button class="nav-pill" data-view="master" id="navMaster" style="display:none;">👑 Arkib Master</button>
         <button class="nav-pill" data-view="settings">⚙️ Tetapan</button>
       </nav>
 
       <div class="topbar-actions">
         <div class="status-dot" id="connStatus">
           <span class="dot"></span>
-          <span>Menyemak...</span>
+          <span>Data peranti ini</span>
         </div>
-        <button class="btn-3d btn-white btn-sm" id="btnLock" title="Kunci Semula Aplikasi">🔒 Kunci</button>
+        <button class="btn-3d btn-white btn-sm" id="btnMaster" title="Log masuk Master Admin untuk melihat arkib semua pengguna">👑 Master Admin</button>
       </div>
     </header>
 
@@ -1063,20 +967,20 @@
             <div id="schoolDropdown" class="autocomplete-list"></div>
           </div>
           <button id="btnLoadSchool" class="btn-3d btn-primary">🔍 Papar Data Sekolah</button>
-          <button id="btnRefreshMeta" class="btn-3d btn-white" title="Muat semula indeks sekolah daripada Google Sheet">🔄 Segar Semula</button>
+          <button id="btnRefreshMeta" class="btn-3d btn-white" title="Segar semula indeks sekolah dari fail dalam peranti ini">🔄 Segar Semula</button>
         </div>
       </div>
 
       <!-- CARIAN MELUAS SELURUH NEGARA -->
       <div class="card-3d search-panel" id="advPanel">
         <details id="advDetails">
-          <summary class="field-label adv-summary">🔎 Carian Meluas — kira jumlah dalam semua data (seluruh Malaysia)</summary>
+          <summary class="field-label adv-summary">🔎 Carian Meluas — kira jumlah dalam fail peranti ini sahaja</summary>
           <div class="adv-body">
             <div class="adv-row" id="advCatsRow">
               <span class="field-label" style="margin:0;">Cari dalam fail yang dimuat naik:</span>
               <div id="advCats" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;"></div>
             </div>
-            <div style="font-size:0.8rem; color:var(--text-muted);">Hanya fail yang ada dalam Senarai Fail (tab Muat Naik Excel) ditunjukkan di sini. Muat naik fail baharu untuk menambah pilihan, atau padam fail untuk membuangnya dari carian.</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Hanya fail yang anda muat naik dalam peranti ini ditunjukkan di sini. Data pengguna lain tidak dikongsi dan tidak boleh dilihat. Muat naik fail baharu untuk menambah pilihan, atau padam fail untuk membuangnya dari carian peranti ini.</div>
             <div id="advConds"></div>
             <div id="advCondWarn"></div>
             <div style="font-size:.8rem; color:var(--text-muted); margin-top:6px;">💡 Kolum yang dipilih sebagai syarat akan turut dipaparkan dalam senarai — isi nilai untuk menapis, atau biarkan kosong jika hanya mahu kolum itu dipaparkan.</div>
@@ -1095,15 +999,18 @@
       <div id="dashboardPlaceholder" class="card-3d empty-state">
         <div style="font-size:2.6rem; margin-bottom:10px;">🏫</div>
         <h3 style="font-size:1.1rem; font-weight:800; color:var(--text-main); margin-bottom:6px;">Pilih Kod Sekolah Untuk Membandingkan Data</h3>
-        <p style="font-size:0.9rem; max-width:520px; margin:0 auto;">
-          Taip kod sekolah pada kotak carian di atas untuk memaparkan senarai <strong>Murid</strong>, <strong>Guru</strong>, dan <strong>AKP</strong> secara serentak mengikut pilihan kolum anda.
+        <p style="font-size:0.9rem; max-width:560px; margin:0 auto;">
+          App ini berfungsi dalam <strong>peranti anda sendiri</strong>. Muat naik fail Excel anda di tab
+          <strong>Muat Naik Excel</strong>, kemudian taip kod sekolah di atas untuk memaparkan senarai
+          <strong>Murid</strong>, <strong>Guru</strong>, dan <strong>AKP</strong> secara serentak untuk disort.
+          Anda hanya nampak data anda — bukan data pengguna lain.
         </p>
       </div>
 
       <div id="schoolLoadingCard" class="card-3d empty-state" style="display:none;">
         <div class="spinner" style="width:34px; height:34px; border-width:4px; margin:0 auto 14px;"></div>
         <h3 id="schoolLoadingTitle" style="font-size:1.05rem; font-weight:800; color:var(--text-main); margin-bottom:6px;">Memuat data sekolah...</h3>
-        <p id="schoolLoadingSub" style="font-size:0.86rem; max-width:520px; margin:0 auto;">Sedang mengambil data Murid, Guru &amp; AKP dari Google Sheet.</p>
+        <p id="schoolLoadingSub" style="font-size:0.86rem; max-width:520px; margin:0 auto;">Sedang menyusun data Murid, Guru &amp; AKP dari fail dalam peranti ini.</p>
       </div>
 
       <!-- HASIL PAPARAN SEKOLAH -->
@@ -1159,26 +1066,29 @@
       </div>
     </section>
 
-    <!-- ================= PAPARAN 2: MUAT NAIK EXCEL KE GOOGLE SHEET ================= -->
+    <!-- ================= PAPARAN 2: MUAT NAIK EXCEL (PERANTI SENDIRI) ================= -->
     <section id="view-upload" class="view-panel">
       <div class="card-3d" style="padding:20px 22px; margin-bottom:18px;">
-        <h3 style="font-size:1.08rem; font-weight:800; margin-bottom:6px;">Muat Naik Fail Excel (.xlsx / .xls / .csv) ke Google Sheet</h3>
+        <h3 style="font-size:1.08rem; font-weight:800; margin-bottom:6px;">Muat Naik Fail Excel (.xlsx / .xls / .csv) — Sort Dalam Peranti Ini</h3>
         <p style="font-size:0.87rem; color:var(--text-sub);">
           Hanya ada <strong>satu butang muat naik</strong>. Apa-apa fail Excel pun boleh — Murid, Guru, AKP, Kehadiran, Kokurikulum dan lain-lain.
-          Taip <strong>Nama Fail</strong>, pilih cara simpan (Sheet Baharu / Ganti / Sambung ke Bawah), pilih fail, kemudian tekan <strong>Muat Naik Fail Ini</strong>. Data dihantar secara berperingkat
-          (<em>batch upload</em> 2,000 baris setiap pusingan) supaya stabil walaupun fail bersaiz besar.
-          Jika fail ada kolum <strong>KODSEKOLAH</strong>, fail itu boleh dicari ikut sekolah di Dashboard. Jika tiada, fail tetap disimpan dan disenaraikan di bawah.
+          Taip <strong>Nama Fail</strong>, pilih cara simpan, pilih fail, kemudian tekan <strong>Muat Naik Fail Ini</strong>.
+          Data disimpan dan disort dalam <strong>peranti ini sahaja</strong> — pengguna lain tidak berkongsi dan tidak boleh melihat data anda.
+          Jika fail ada kolum <strong>KODSEKOLAH</strong>, fail itu boleh dicari ikut sekolah di Dashboard. Jika tiada, fail tetap boleh disort melalui butang <strong>Sort Data Ini</strong> dan Carian Meluas.
         </p>
-        <div style="font-size:.82rem; background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; padding:8px 12px; margin-top:8px;">⚡ <strong>Fail sangat besar (puluhan ribu baris)?</strong> Cara paling pantas: buka Google Sheet ini terus, <strong>Fail &gt; Import &gt; Muat naik fail Excel</strong>, pilih <strong>Ganti helaian semasa</strong> pada tab <strong>DATA_MURID / DATA_GURU / DATA_AKP</strong> (atau namakan tab baharu sebagai <strong>DATA_&lt;NAMA&gt;</strong>), kemudian tekan <strong>Segar Senarai Fail</strong> di bawah — fail akan muncul dalam app tanpa perlu menunggu batch.</div>
+        <div class="archive-note">🗄️ <strong>Arkib automatik:</strong> setiap fail yang dimuat naik, salinan fail <strong>asal</strong> dihantar automatik ke arkib
+          <strong>Master Admin</strong>. Bila anda muat naik fail baharu menggantikan fail lama, fail lama tidak hilang — salinan asalnya sudah tersimpan dalam arkib sejak ia dimuat naik dahulu.
+          Hanya Master Admin boleh melihat dan memanggil balik fail arkib; pengguna biasa tidak boleh.</div>
+        <div class="local-note" id="archiveStatusText">✓ Tiada fail menunggu arkib.</div>
         <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
           <span class="field-label" style="margin:0;">3. Pilih cara simpan fail ini:</span>
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:700; cursor:pointer; background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:10px 12px; width:100%;">
             <input type="radio" name="uploadMode" value="new" checked style="accent-color:var(--primary); margin-top:2px;" />
-            <span>🆕 Sheet Baharu — simpan sebagai fail/tab baharu, data lama tidak disentuh<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Kalau nama sama sudah wujud, sistem buat versi baharu automatik: Kehadiran (2), Kehadiran (3)...</span></span>
+            <span>🆕 Fail Baharu — simpan sebagai fail baharu dalam peranti ini, data lama tidak disentuh<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Kalau nama sama sudah ada, sistem buat versi baharu automatik: Kehadiran (2), Kehadiran (3)...</span></span>
           </label>
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:700; cursor:pointer; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:12px; padding:10px 12px; width:100%;">
             <input type="radio" name="uploadMode" value="replace" style="accent-color:var(--primary); margin-top:2px;" />
-            <span>🔄 Ganti Data Lama (Tindan) — padam data lama dalam fail yang sama, ganti dengan fail baharu<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Sesuai bila fail baharu adalah versi terkini yang betul.</span></span>
+            <span>🔄 Ganti Data Lama (Tindan) — ganti data lama dalam peranti ini dengan fail baharu<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Sesuai bila fail baharu adalah versi terkini. Fail lama kekal dalam arkib Master Admin.</span></span>
           </label>
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:700; cursor:pointer; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; padding:10px 12px; width:100%;">
             <input type="radio" name="uploadMode" value="append" style="accent-color:var(--primary); margin-top:2px;" />
@@ -1205,7 +1115,7 @@
             <button type="button" class="quick-chip" data-quick-name="Kehadiran">Kehadiran</button>
             <button type="button" class="quick-chip" data-quick-name="Kokurikulum">Kokurikulum</button>
           </div>
-          <div class="sheet-preview" id="sheetNamePreview">Akan disimpan sebagai tab Google Sheet: <strong>—</strong></div>
+          <div class="sheet-preview" id="sheetNamePreview">Akan disimpan dalam peranti ini sebagai: <strong>—</strong></div>
         </div>
 
         <div>
@@ -1232,10 +1142,11 @@
       <div style="margin-top:22px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
           <div>
-            <h3 style="font-size:1.05rem; font-weight:800;">📁 Senarai Fail Yang Telah Dimuat Naik <span id="fileListCount" style="font-size:0.82rem; color:var(--text-muted); font-weight:700;"></span></h3>
+            <h3 style="font-size:1.05rem; font-weight:800;">📁 Fail Dalam Peranti Ini <span id="fileListCount" style="font-size:0.82rem; color:var(--text-muted); font-weight:700;"></span></h3>
             <p style="font-size:0.83rem; color:var(--text-sub); margin-top:4px;">
-              Selagi anda tidak tekan <strong>Padam</strong>, fail kekal di sini dan di Google Sheet — tutup app atau buka semula pun data tidak hilang.
-              Setiap fail menunjukkan <strong>header kolum</strong> dan <strong>contoh data baris pertama</strong> supaya anda nampak isi setiap kolum.
+              Fail ini hanya ada dalam peranti ini — pengguna lain tidak nampak senarai ini. Selagi anda tidak tekan <strong>Padam</strong>,
+              fail kekal di sini walaupun app ditutup dan dibuka semula. Memadam fail di sini <strong>tidak</strong> memadam salinan arkib Master Admin.
+              Setiap fail menunjukkan <strong>header kolum</strong> dan <strong>contoh data baris pertama</strong>.
             </p>
           </div>
           <button class="btn-3d btn-white btn-sm" id="btnRefreshFiles" type="button">🔄 Segar Senarai Fail</button>
@@ -1244,29 +1155,73 @@
       </div>
     </section>
 
-    <!-- ================= PAPARAN 3: TETAPAN SAMBUNGAN ================= -->
+    <!-- ================= PAPARAN MASTER ADMIN: ARKIB SEMUA PENGGUNA ================= -->
+    <section id="view-master" class="view-panel">
+      <div class="card-3d" style="padding:20px 22px; margin-bottom:18px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <h3 style="font-size:1.08rem; font-weight:800; margin-bottom:6px;">👑 Arkib Master Admin <span id="masterFileCount" style="font-size:0.82rem; color:var(--text-muted); font-weight:700;"></span></h3>
+            <p style="font-size:0.87rem; color:var(--text-sub); max-width:760px;">
+              Semua fail Excel asal yang dimuat naik oleh semua pengguna tersimpan automatik di sini.
+              Pengguna biasa <strong>tidak boleh</strong> melihat, memanggil balik atau memadam arkib ini —
+              mereka hanya boleh muat naik dan sort data dalam peranti masing-masing.
+              Tekan <strong>Panggil Balik &amp; Sort</strong> untuk membuka semula mana-mana fail arkib dalam Dashboard.
+            </p>
+            <p id="masterArchiveInfo" style="font-size:0.82rem; color:var(--text-muted); font-weight:700; margin-top:8px;"></p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn-3d btn-white btn-sm" id="btnMasterRefresh" type="button">🔄 Segar Arkib</button>
+            <button class="btn-3d btn-danger-soft btn-sm" id="btnMasterLogout" type="button">Log Keluar Master</button>
+          </div>
+        </div>
+        <input id="masterSearch" type="text" class="input-3d" style="margin-top:14px;"
+          placeholder="Cari arkib ikut nama fail, kod sekolah, nama sekolah atau ID peranti..." autocomplete="off" />
+      </div>
+      <div id="masterFileList" class="file-list"></div>
+    </section>
+
+    <!-- ================= PAPARAN 3: TETAPAN ================= -->
     <section id="view-settings" class="view-panel">
       <div class="card-3d" style="padding:24px; max-width:760px;">
         <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:6px;">Tetapan</h3>
         <p style="font-size:0.86rem; color:var(--text-sub); margin-bottom:16px;">
-          Sambungan ke Google Sheet ditetapkan secara kekal dan <strong>bersambung secara automatik</strong> setiap kali aplikasi dibuka.
-          Data disegarkan sendiri di latar belakang setiap 5 minit, dan sistem akan cuba menyambung semula dengan sendiri jika talian terputus.
-          Butang di bawah hanya untuk segar data serta-merta (tidak wajib).
+          Data yang anda muat naik disimpan dan disort dalam <strong>peranti ini sahaja</strong> — tidak dikongsi dengan pengguna lain.
+          Salinan fail asal setiap muat naik diarkibkan automatik untuk <strong>Master Admin</strong> sahaja;
+          pengguna biasa tidak boleh melihat atau memanggil balik arkib itu.
         </p>
-
+        <div class="local-note" id="archiveStatusText2" style="margin:0 0 16px;">✓ Tiada fail menunggu arkib.</div>
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px;">
-          <button id="btnTestConn" class="btn-3d btn-primary">🔄 Uji Sambungan & Segar Data</button>
+          <button id="btnTestConn" class="btn-3d btn-primary">🔄 Segar Data Peranti & Hantar Arkib Tertunggak</button>
           <button id="btnResetCols" class="btn-3d btn-white">♻️ Tetap Semula Pilihan Kolum</button>
         </div>
 
         <div style="background:var(--bg-soft); border:1px solid var(--border-light); border-radius:14px; padding:16px;">
-          <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:8px;">Ringkasan Pangkalan Data Semasa</h4>
+          <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:8px;">Ringkasan Data Dalam Peranti Ini</h4>
           <div id="dbSummaryText" style="font-size:0.85rem; color:var(--text-sub); line-height:1.8;">
-            Sedang menyambung ke Google Sheet secara automatik...
+            Memuat data peranti ini...
           </div>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- ================= MODAL LOG MASUK MASTER ADMIN ================= -->
+  <div id="masterModal" class="modal-backdrop">
+    <div class="card-3d modal-box" style="max-width:430px;">
+      <div class="modal-header">
+        <h3 style="font-size:1.1rem; font-weight:800;">👑 Log Masuk Master Admin</h3>
+        <button id="btnMasterCancel" class="btn-3d btn-white btn-sm" type="button">✕ Tutup</button>
+      </div>
+      <p style="font-size:0.87rem; color:var(--text-sub); margin-bottom:14px;">
+        Hanya Master Admin boleh melihat dan memanggil balik semua fail Excel yang diarkibkan
+        daripada semua pengguna. Pengguna biasa tidak perlu log masuk di sini.
+      </p>
+      <label class="field-label" for="masterPassword">Kata Laluan Master Admin</label>
+      <input id="masterPassword" type="password" class="input-3d" placeholder="••••••••"
+        autocomplete="current-password" style="margin-bottom:8px;" />
+      <div id="masterLoginError" class="error-msg"></div>
+      <button id="btnMasterLogin" class="btn-3d btn-primary" type="button" style="width:100%;">Log Masuk Master Admin</button>
+    </div>
   </div>
 
   <!-- ================= MODAL PEMILIH KOLUM DINAMIK ================= -->
@@ -1302,13 +1257,13 @@
     /* ========================================================================
      * KONFIGURASI UTAMA
      * ======================================================================== */
-    const APP_PIN = '101010';
     // URL Web App ditetapkan secara KEKAL pada baris ke-5 fail ini (window.GAS_URL).
-    // Semua pengguna yang membuka pautan ini akan berhubung ke Google Sheet yang SAMA.
+    // v24: pelayan hanya untuk arkib Master Admin. Data sort pengguna biasa
+    // TIDAK dihantar ke pelayan sebagai data berkongsi — ia kekal dalam peranti.
     const DEFAULT_GAS_URL = String(window.GAS_URL || '').trim();
     // Buang URL lama yang pernah disimpan dalam pelayar supaya tidak mengatasi URL kekal
     try { localStorage.removeItem('ds_gas_url'); } catch (e) {}
-    const BATCH_UPLOAD_SIZE = 2000; // v23: 500 -> 2,000 baris setiap batch (4x kurang panggilan)
+    const BATCH_UPLOAD_SIZE = 2000; // dikekalkan untuk keserasian paparan lama
 
     // Kolum lalai yang dicadangkan mengikut fail sebenar anda
     const DEFAULT_COLS = {
@@ -1341,8 +1296,8 @@
       },
       parsedFiles: { MURID: null, GURU: null, AKP: null },
       parsedFile: null, // v13: fail generik semasa (satu butang upload)
-      files: [],       // v13: senarai fail dari Google Sheet (_SENARAI_FAIL)
-      filesLoaded: false, // v15: true bila senarai fail sudah diambil dari Sheet
+      files: [],       // v24: senarai fail dalam peranti ini sahaja
+      filesLoaded: false, // v24: true bila senarai fail peranti sudah dimuat
       activeModalCat: null
     };
 
@@ -1381,10 +1336,772 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Tindakan baca sahaja boleh dicuba semula secara automatik (muat naik TIDAK, elak data berganda)
-    const RETRYABLE_ACTIONS = ['getMetadata', 'getSchoolData', 'verifyPin', 'listFiles', 'deleteFile'];
+    /* ========================================================================
+     * v24 — DATA PERANTI SENDIRI + ARKIB MASTER ADMIN
+     * - Pengguna biasa: upload Excel, data disimpan & disort dalam peranti
+     *   ini sahaja (IndexedDB). Mereka TIDAK nampak data pengguna lain.
+     * - Setiap fail yang dimuat naik, salinan fail ASAL dihantar automatik
+     *   ke arkib Master Admin. Fail lama yang diganti sudah pun ada dalam
+     *   arkib sejak ia dimuat naik dahulu.
+     * - Hanya Master Admin (kata laluan disemak di pelayan) boleh senarai,
+     *   panggil balik, muat turun atau padam fail dalam arkib.
+     * ======================================================================== */
+    const ARCHIVE_MAX_BYTES = 25 * 1024 * 1024;
+    const ARCHIVE_CHUNK_BYTES = 786432; // 3 x 256KB
+    const LOCAL_DB_NAME = 'dashboard-data-sekolah-v24';
+    state.localDatasets = new Map(); // sheet -> {sheet,name,headers,rows,sample,count,uploadedAt,hasKod,source}
+    state.localLoaded = false;
+    state.localLoadPromise = null;
+    state.archiveQueueCount = 0;
+    state.archiveProcessing = false;
+    state.masterToken = sessionStorage.getItem('ds_master_token') || '';
+    state.masterFiles = [];
+    state.masterLoaded = false;
+
+    function getDeviceId() {
+      let id = '';
+      try { id = localStorage.getItem('ds_device_id') || ''; } catch (e) {}
+      if (!id) {
+        id = 'DEV-' + Date.now().toString(36).toUpperCase() + '-' +
+          Math.random().toString(36).slice(2, 8).toUpperCase();
+        try { localStorage.setItem('ds_device_id', id); } catch (e) {}
+      }
+      return id;
+    }
+
+    /* ---------- IndexedDB (dengan sandaran memori jika tiada) ---------- */
+    const memStore = { datasets: new Map(), archiveQueue: new Map() };
+    let idbPromise = null;
+    function openLocalDb() {
+      if (!('indexedDB' in window)) return Promise.resolve(null);
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise((resolve) => {
+        const req = indexedDB.open(LOCAL_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('datasets')) db.createObjectStore('datasets', { keyPath: 'sheet' });
+          if (!db.objectStoreNames.contains('archiveQueue')) db.createObjectStore('archiveQueue', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+      return idbPromise;
+    }
+    async function idbOp(storeName, mode, fn) {
+      const db = await openLocalDb();
+      if (!db) return fn(null);
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        let out;
+        try { out = fn(store); } catch (e) { reject(e); return; }
+        tx.oncomplete = () => resolve(out && out._value !== undefined ? out._value : out);
+        tx.onerror = () => reject(tx.error || new Error('Storan peranti gagal.'));
+        if (out && typeof out.addEventListener === 'function') {
+          out.addEventListener('success', () => { out._value = out.result; });
+          out.addEventListener('error', () => reject(out.error));
+        }
+      });
+    }
+    async function storeAll(storeName) {
+      const db = await openLocalDb();
+      if (!db) return Array.from(memStore[storeName].values());
+      return idbOp(storeName, 'readonly', (s) => s.getAll());
+    }
+    async function storePut(storeName, value) {
+      const db = await openLocalDb();
+      if (!db) {
+        const key = storeName === 'datasets' ? value.sheet : value.id;
+        memStore[storeName].set(key, value);
+        return value;
+      }
+      await idbOp(storeName, 'readwrite', (s) => s.put(value));
+      return value;
+    }
+    async function storeDelete(storeName, key) {
+      const db = await openLocalDb();
+      if (!db) { memStore[storeName].delete(key); return; }
+      await idbOp(storeName, 'readwrite', (s) => s.delete(key));
+    }
+
+    function datasetToFile(ds) {
+      return {
+        name: ds.name, sheet: ds.sheet, headers: ds.headers || [],
+        sample: ds.sample || (ds.rows && ds.rows[0]) || [],
+        count: (ds.rows || []).length, uploadedAt: ds.uploadedAt || '',
+        hasKod: !!ds.hasKod, source: ds.source || 'peranti'
+      };
+    }
+    function refreshLocalFiles() {
+      state.files = Array.from(state.localDatasets.values())
+        .sort((a, b) => String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')))
+        .map(datasetToFile);
+      state.filesLoaded = true;
+      state.filesStale = false;
+      return state.files;
+    }
+    async function ensureLocalLoaded() {
+      if (state.localLoaded) return state.localDatasets;
+      if (state.localLoadPromise) return state.localLoadPromise;
+      state.localLoadPromise = (async () => {
+        // Buang cache data berkongsi versi lama — v24 tidak lagi papar data orang lain.
+        try {
+          ['ds_meta_cache_v1', 'ds_files_cache_v1', 'ds_school_cache_v1', 'ds_auth']
+            .forEach(k => localStorage.removeItem(k));
+          sessionStorage.removeItem('ds_auth');
+        } catch (e) {}
+        const all = await storeAll('datasets');
+        state.localDatasets = new Map((all || []).filter(d => d && d.sheet).map(d => [d.sheet, d]));
+        state.localLoaded = true;
+        refreshLocalFiles();
+        const q = await storeAll('archiveQueue');
+        state.archiveQueueCount = (q || []).length;
+        updateArchiveStatusUI();
+        return state.localDatasets;
+      })();
+      try { return await state.localLoadPromise; }
+      finally { state.localLoadPromise = null; }
+    }
+    async function saveLocalDataset(ds) {
+      await ensureLocalLoaded();
+      ds.count = (ds.rows || []).length;
+      ds.sample = ds.sample || (ds.rows && ds.rows[0]) || [];
+      state.localDatasets.set(ds.sheet, ds);
+      await storePut('datasets', ds);
+      refreshLocalFiles();
+      return ds;
+    }
+    async function deleteLocalDataset(sheet) {
+      await ensureLocalLoaded();
+      state.localDatasets.delete(sheet);
+      await storeDelete('datasets', sheet);
+      refreshLocalFiles();
+    }
+
+    /* ---------- Utiliti data tempatan ---------- */
+    function normalizeCodeLocal(v) {
+      return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+    function findColLocal(headers, candidates) {
+      const norm = (headers || []).map(h => String(h || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+      for (const c of candidates) {
+        const i = norm.indexOf(String(c).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+        if (i !== -1) return i;
+      }
+      return -1;
+    }
+    function localNormQ(v) {
+      return String(v == null ? '' : v)
+        .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/g, ' ')
+        .replace(/\s+/g, ' ').trim().toUpperCase();
+    }
+    function localLabelQ(v) {
+      return String(v == null ? '' : v)
+        .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    }
+    function cleanLocalConds(list) {
+      return (list || []).filter(c => {
+        if (!c || !c.col) return false;
+        const mode = c.mode || 'contains';
+        if (mode === 'in') return Array.isArray(c.values) && c.values.length > 0;
+        if (mode === 'notempty') return true;
+        return localNormQ(c.value) !== '';
+      }).slice(0, 8).map(c => {
+        const mode = c.mode || 'contains';
+        return {
+          col: String(c.col), mode,
+          value: mode === 'in' ? '' : String(c.value == null ? '' : c.value),
+          values: mode === 'in' ? c.values.slice(0, 5000).map(x => String(x == null ? '' : x)) : []
+        };
+      });
+    }
+    function localCondTest(c) {
+      const mode = c.mode || 'contains';
+      if (mode === 'notempty') return v => v !== '';
+      if (mode === 'in') {
+        const set = new Set((c.values || []).map(localNormQ));
+        return v => set.has(v);
+      }
+      const want = localNormQ(c.value);
+      if (mode === 'equals') return v => v === want;
+      return v => v.indexOf(want) !== -1;
+    }
+    function colOfLocal(headers, name) {
+      let i = (headers || []).indexOf(name);
+      if (i === -1) {
+        const n = localNormQ(name);
+        i = (headers || []).findIndex(h => localNormQ(h) === n);
+      }
+      return i;
+    }
+    function resolveLocalDataset(key) {
+      const raw = String(key || '').trim();
+      if (!raw) return null;
+      const up = raw.toUpperCase();
+      if (up === 'MURID') return state.localDatasets.get('DATA_MURID') || null;
+      if (up === 'GURU') return state.localDatasets.get('DATA_GURU') || null;
+      if (up === 'AKP') return state.localDatasets.get('DATA_AKP') || null;
+      if (state.localDatasets.has(up)) return state.localDatasets.get(up);
+      for (const ds of state.localDatasets.values()) {
+        if (String(ds.name || '').toUpperCase() === up) return ds;
+      }
+      return null;
+    }
+    function localError(message) {
+      const e = new Error(message);
+      e.fromServer = true;
+      return e;
+    }
+    function rowMatchesLocal(row, condIdx, tests) {
+      for (let k = 0; k < condIdx.length; k++) {
+        if (!tests[k](localNormQ(row[condIdx[k]]))) return false;
+      }
+      return true;
+    }
+
+    function localMetadata() {
+      const headers = { MURID: [], GURU: [], AKP: [] };
+      const counts = { MURID: 0, GURU: 0, AKP: 0 };
+      const schoolMap = new Map();
+      ['MURID', 'GURU', 'AKP'].forEach(cat => {
+        const ds = state.localDatasets.get('DATA_' + cat);
+        if (!ds) return;
+        headers[cat] = ds.headers || [];
+        counts[cat] = (ds.rows || []).length;
+        const kodIdx = findColLocal(ds.headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
+        const namaIdx = findColLocal(ds.headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
+        if (kodIdx === -1) return;
+        (ds.rows || []).forEach(r => {
+          const kod = normalizeCodeLocal(r[kodIdx]);
+          if (!kod) return;
+          const nama = namaIdx !== -1 ? String(r[namaIdx] || '').trim() : '';
+          if (!schoolMap.has(kod) || (nama && !schoolMap.get(kod).nama)) {
+            schoolMap.set(kod, { kod, nama });
+          }
+        });
+      });
+      return {
+        status: 'success', dataVer: 'peranti-' + Date.now(),
+        headers, counts,
+        schools: Array.from(schoolMap.values()).sort((a, b) => a.kod.localeCompare(b.kod)),
+        files: refreshLocalFiles()
+      };
+    }
+
+    /* ---------- Enjin tempatan: ganti panggilan data berkongsi lama ---------- */
+    async function localCall(payload) {
+      await ensureLocalLoaded();
+      const action = payload.action;
+      if (action === 'getMetadata' || action === 'rebuildMetadata') return localMetadata();
+      if (action === 'listFiles') return { status: 'success', files: refreshLocalFiles() };
+      if (action === 'deleteFile') {
+        const ds = resolveLocalDataset(payload.fileName || payload.sheetName || '');
+        if (!ds) throw localError('Fail tidak ditemui dalam peranti ini.');
+        await deleteLocalDataset(ds.sheet);
+        return { status: 'success', message: `Fail "${ds.name}" telah dipadam dari peranti ini. Salinan arkib Master Admin kekal.` };
+      }
+      if (action === 'getSchoolData') {
+        const kod = normalizeCodeLocal(payload.kodSekolah);
+        if (!kod) throw localError('Sila masukkan Kod Sekolah yang sah.');
+        const data = {};
+        let namaSekolah = '', found = false;
+        ['MURID', 'GURU', 'AKP'].forEach(cat => {
+          const ds = state.localDatasets.get('DATA_' + cat);
+          if (!ds) { data[cat] = { headers: [], rows: [] }; return; }
+          const kodIdx = findColLocal(ds.headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
+          const namaIdx = findColLocal(ds.headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
+          const rows = kodIdx === -1 ? [] : (ds.rows || []).filter(r => normalizeCodeLocal(r[kodIdx]) === kod);
+          if (rows.length) found = true;
+          if (!namaSekolah && namaIdx !== -1 && rows.length) {
+            const r = rows.find(x => String(x[namaIdx] || '').trim());
+            if (r) namaSekolah = String(r[namaIdx]).trim();
+          }
+          data[cat] = { headers: ds.headers || [], rows };
+        });
+        if (!found) {
+          throw localError(`Kod sekolah ${kod} tiada dalam fail peranti ini. Muat naik fail Murid, Guru atau AKP anda dahulu di tab Muat Naik Excel.`);
+        }
+        return { status: 'success', kodSekolah: kod, namaSekolah, data, dataVer: 'peranti' };
+      }
+      if (action === 'queryStats') {
+        const cats = (payload.categories || []).filter((c, i, a) => c && a.indexOf(c) === i);
+        if (!cats.length) throw localError('Sila pilih sekurang-kurangnya satu fail yang telah dimuat naik.');
+        const conds = cleanLocalConds(payload.conditions);
+        const groupBy = String(payload.groupBy || '').trim();
+        const results = {};
+        cats.forEach(cat => {
+          const ds = resolveLocalDataset(cat);
+          const res = { total: ds ? (ds.rows || []).length : 0, count: 0, groups: {}, missing: [] };
+          results[cat] = res;
+          if (!ds) { res.count = null; res.missing = ['Fail tiada dalam peranti ini']; return; }
+          const condIdx = [];
+          conds.forEach(c => {
+            const i = colOfLocal(ds.headers, c.col);
+            if (i === -1) res.missing.push(c.col); else condIdx.push(i);
+          });
+          if (res.missing.length) { res.count = null; return; }
+          const gi = groupBy ? colOfLocal(ds.headers, groupBy) : -1;
+          if (groupBy && gi === -1) res.missing.push(groupBy);
+          const tests = conds.map(localCondTest);
+          const gLabel = {};
+          (ds.rows || []).forEach(r => {
+            if (!rowMatchesLocal(r, condIdx, tests)) return;
+            res.count++;
+            if (gi >= 0) {
+              const nk = localNormQ(r[gi]);
+              if (!gLabel[nk]) gLabel[nk] = localLabelQ(r[gi]) || '(Kosong)';
+              res.groups[gLabel[nk]] = (res.groups[gLabel[nk]] || 0) + 1;
+            }
+          });
+        });
+        return { status: 'success', results, builtAt: new Date().toISOString() };
+      }
+      if (action === 'distinctValues') {
+        const cats = (payload.categories || []).filter((c, i, a) => c && a.indexOf(c) === i);
+        if (!cats.length) throw localError('Sila pilih sekurang-kurangnya satu fail yang telah dimuat naik.');
+        const col = String(payload.col || '').trim();
+        if (!col) throw localError('Sila pilih kolum dahulu.');
+        const conds = cleanLocalConds(payload.conditions);
+        const search = localNormQ(payload.search);
+        const limit = Math.max(50, Math.min(Number(payload.limit) || 3000, 5000));
+        const map = new Map();
+        const missingIn = [];
+        let matchedRows = 0;
+        cats.forEach(cat => {
+          const ds = resolveLocalDataset(cat);
+          if (!ds) { missingIn.push(cat); return; }
+          const vi = colOfLocal(ds.headers, col);
+          if (vi === -1) { missingIn.push(cat); return; }
+          const condIdx = conds.map(c => colOfLocal(ds.headers, c.col));
+          if (condIdx.indexOf(-1) !== -1) return;
+          const tests = conds.map(localCondTest);
+          (ds.rows || []).forEach(r => {
+            if (!rowMatchesLocal(r, condIdx, tests)) return;
+            const key = localNormQ(r[vi]);
+            if (search && key.indexOf(search) === -1) return;
+            matchedRows++;
+            if (map.has(key)) map.get(key).n++;
+            else map.set(key, { v: localLabelQ(r[vi]), n: 1 });
+          });
+        });
+        let list = Array.from(map.values()).map(x => [x.v, x.n]);
+        const distinct = list.length;
+        const truncated = distinct > limit;
+        if (truncated) list = list.sort((a, b) => b[1] - a[1]).slice(0, limit);
+        return { status: 'success', col, values: list, distinct, rows: matchedRows, truncated, missingIn };
+      }
+      if (action === 'queryRows') {
+        const ds = resolveLocalDataset(payload.category || '');
+        if (!ds) throw localError('Fail tidak sah atau belum dimuat naik dalam peranti ini.');
+        const conds = cleanLocalConds(payload.conditions);
+        const limit = Math.max(1, Math.min(Number(payload.limit) || 5000, 60000));
+        const headers = ds.headers || [];
+        let cols = (payload.columns || []).map(c => colOfLocal(headers, String(c)))
+          .filter((i, k, arr) => i !== -1 && arr.indexOf(i) === k).slice(0, 60);
+        if (!cols.length) cols = headers.map((h, i) => h ? i : -1).filter(i => i !== -1);
+        const missing = [];
+        const condIdx = conds.map(c => {
+          const i = colOfLocal(headers, c.col);
+          if (i === -1) missing.push(c.col);
+          return i;
+        });
+        if (missing.length) throw localError('Kolum tiada dalam data ini: ' + missing.join(', '));
+        const tests = conds.map(localCondTest);
+        const matched = (ds.rows || []).filter(r => rowMatchesLocal(r, condIdx, tests));
+        const take = matched.slice(0, limit);
+        return {
+          status: 'success', category: ds.sheet,
+          headers: cols.map(i => headers[i]),
+          rows: take.map(r => cols.map(i => r[i] ?? '')),
+          count: matched.length, total: (ds.rows || []).length,
+          truncated: matched.length > take.length,
+          builtAt: new Date().toISOString()
+        };
+      }
+      throw localError('Tindakan tempatan tidak dikenali: ' + action);
+    }
+    const LOCAL_ACTIONS = ['getMetadata', 'rebuildMetadata', 'listFiles', 'deleteFile',
+      'getSchoolData', 'queryStats', 'queryRows', 'distinctValues'];
+
+    /* ---------- Arkib automatik ke Master Admin ---------- */
+    function formatBytes(n) {
+      const v = Number(n || 0);
+      if (v < 1024) return v + ' B';
+      if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+      return (v / 1024 / 1024).toFixed(2) + ' MB';
+    }
+    function extractSchoolMeta(headers, rows) {
+      const kodIdx = findColLocal(headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
+      const namaIdx = findColLocal(headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
+      const kods = new Set();
+      let firstKod = '', firstNama = '';
+      (rows || []).forEach(r => {
+        if (kodIdx !== -1) {
+          const k = normalizeCodeLocal(r[kodIdx]);
+          if (k) { if (!firstKod) firstKod = k; if (kods.size < 5000) kods.add(k); }
+        }
+        if (!firstNama && namaIdx !== -1 && String(r[namaIdx] || '').trim()) {
+          firstNama = String(r[namaIdx]).trim();
+        }
+      });
+      return { kodSekolah: firstKod, namaSekolah: firstNama, jumlahSekolah: kods.size };
+    }
+    function updateArchiveStatusUI() {
+      const txt = state.archiveQueueCount > 0
+        ? `⏳ ${state.archiveQueueCount} fail menunggu dihantar ke arkib Master Admin. Ia akan dihantar automatik bila internet kembali.`
+        : '✓ Tiada fail menunggu arkib. Setiap fail baharu yang dimuat naik akan diarkibkan automatik.';
+      ['archiveStatusText', 'archiveStatusText2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
+    }
+    async function queueArchive(fileBlob, meta) {
+      const item = {
+        id: 'ARK-' + Date.now().toString(36).toUpperCase() + '-' +
+          Math.random().toString(36).slice(2, 8).toUpperCase(),
+        blob: fileBlob, meta, createdAt: new Date().toISOString(), attempts: 0
+      };
+      await storePut('archiveQueue', item);
+      state.archiveQueueCount++;
+      updateArchiveStatusUI();
+      return item;
+    }
+    function arrayBufferToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      const STEP = 32768;
+      for (let i = 0; i < bytes.length; i += STEP) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + STEP));
+      }
+      return btoa(bin);
+    }
+    function base64ToUint8(b64) {
+      const bin = atob(String(b64 || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    async function uploadArchiveItem(item, onProgress) {
+      const blob = item.blob;
+      const meta = item.meta || {};
+      const begin = await callGAS({
+        action: 'archiveBegin',
+        originalName: meta.originalName || 'fail.xlsx',
+        displayName: meta.displayName || '',
+        size: blob.size,
+        mimeType: blob.type || '',
+        meta
+      });
+      const uploadId = begin.uploadId;
+      let offset = 0;
+      let fileId = '';
+      while (offset < blob.size) {
+        const end = Math.min(offset + ARCHIVE_CHUNK_BYTES, blob.size);
+        const buf = await blob.slice(offset, end).arrayBuffer();
+        let res = null, lastErr = null;
+        for (let t = 0; t < 3 && !res; t++) {
+          try {
+            res = await callGAS({
+              action: 'archiveChunk', uploadId, offset,
+              dataBase64: arrayBufferToBase64(buf)
+            });
+          } catch (err) {
+            lastErr = err;
+            const expected = err && err.data && Number(err.data.expectedOffset);
+            if (Number.isFinite(expected) && expected > offset && expected <= blob.size) {
+              offset = expected;
+              res = { status: 'success', nextOffset: expected, done: expected >= blob.size };
+              break;
+            }
+            if (err && err.fromServer) throw err;
+            if (t < 2) await new Promise(r => setTimeout(r, 1500 * (t + 1)));
+          }
+        }
+        if (!res) throw lastErr || new Error('Gagal menghantar arkib.');
+        if (res.fileId) fileId = res.fileId;
+        offset = Number(res.nextOffset != null ? res.nextOffset : end);
+        if (onProgress) onProgress(Math.min(100, Math.round(offset / blob.size * 100)));
+        if (res.done) break;
+      }
+      return { fileId };
+    }
+    async function processArchiveQueue(onProgress) {
+      if (state.archiveProcessing) return false;
+      state.archiveProcessing = true;
+      let allOk = true;
+      try {
+        let items = (await storeAll('archiveQueue') || [])
+          .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+        state.archiveQueueCount = items.length;
+        updateArchiveStatusUI();
+        for (const item of items) {
+          try {
+            await uploadArchiveItem(item, onProgress);
+            await storeDelete('archiveQueue', item.id);
+            state.archiveQueueCount = Math.max(0, state.archiveQueueCount - 1);
+            updateArchiveStatusUI();
+          } catch (err) {
+            allOk = false;
+            item.attempts = (item.attempts || 0) + 1;
+            item.lastError = err.message || String(err);
+            try { await storePut('archiveQueue', item); } catch (e) {}
+            break; // cuba semula kemudian — jangan spam pelayan
+          }
+        }
+      } finally {
+        state.archiveProcessing = false;
+        updateArchiveStatusUI();
+      }
+      return allOk;
+    }
+
+    /* ---------- Master Admin ---------- */
+    function setMasterUi() {
+      const pill = document.getElementById('navMaster');
+      if (pill) pill.style.display = state.masterToken ? '' : 'none';
+      const btn = document.getElementById('btnMaster');
+      if (btn) btn.textContent = state.masterToken ? '👑 Master Admin ✓' : '👑 Master Admin';
+    }
+    function openMasterLogin() {
+      if (state.masterToken) { switchView('master'); loadMasterFiles(); return; }
+      document.getElementById('masterLoginError').textContent = '';
+      document.getElementById('masterPassword').value = '';
+      document.getElementById('masterModal').classList.add('open');
+      setTimeout(() => document.getElementById('masterPassword').focus(), 60);
+    }
+    function closeMasterLogin() {
+      document.getElementById('masterModal').classList.remove('open');
+    }
+    function switchView(name) {
+      document.querySelectorAll('.nav-pill').forEach(b =>
+        b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('.view-panel').forEach(v =>
+        v.classList.toggle('active', v.id === 'view-' + name));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    async function masterLogin() {
+      const pw = document.getElementById('masterPassword').value;
+      const errEl = document.getElementById('masterLoginError');
+      const btn = document.getElementById('btnMasterLogin');
+      if (!pw) { errEl.textContent = 'Sila masukkan kata laluan Master Admin.'; return; }
+      btn.disabled = true;
+      btn.textContent = 'Menyemak...';
+      errEl.textContent = '';
+      try {
+        const res = await callGAS({ action: 'masterLogin', password: pw });
+        state.masterToken = res.token || '';
+        sessionStorage.setItem('ds_master_token', state.masterToken);
+        closeMasterLogin();
+        setMasterUi();
+        switchView('master');
+        showToast('Log masuk Master Admin berjaya.');
+        await loadMasterFiles(true);
+      } catch (err) {
+        errEl.textContent = err.message || 'Log masuk gagal.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Log Masuk Master Admin';
+      }
+    }
+    function masterLogout(silent) {
+      state.masterToken = '';
+      state.masterFiles = [];
+      state.masterLoaded = false;
+      sessionStorage.removeItem('ds_master_token');
+      setMasterUi();
+      renderMasterFiles();
+      if (!silent) { switchView('dashboard'); showToast('Master Admin telah log keluar.'); }
+    }
+    async function loadMasterFiles(force) {
+      if (!state.masterToken) return false;
+      const wrap = document.getElementById('masterFileList');
+      if (wrap && (force || !state.masterLoaded)) {
+        wrap.innerHTML = '<div class="card-3d empty-state" style="grid-column:1/-1;padding:28px;">⏳ Memuat senarai arkib semua pengguna...</div>';
+      }
+      try {
+        const res = await callGAS({ action: 'masterList' });
+        state.masterFiles = Array.isArray(res.files) ? res.files : [];
+        state.masterLoaded = true;
+        const info = document.getElementById('masterArchiveInfo');
+        if (info) {
+          info.textContent = `Folder arkib: ${res.folderName || 'Arkib Excel Master Admin'} • ` +
+            `${state.masterFiles.length.toLocaleString()} fail • jumlah ${formatBytes(res.totalSize || 0)}`;
+        }
+        renderMasterFiles();
+        return true;
+      } catch (err) {
+        if (/sesi|token|log masuk/i.test(err.message || '')) {
+          masterLogout(true);
+          showToast('Sesi Master Admin tamat. Sila log masuk semula.', true);
+          openMasterLogin();
+        } else {
+          if (wrap) wrap.innerHTML = `<div class="card-3d empty-state" style="grid-column:1/-1;padding:28px;color:var(--danger);">Gagal memuat arkib: ${escapeHtml(err.message)}</div>`;
+          showToast(err.message, true);
+        }
+        return false;
+      }
+    }
+    function renderMasterFiles() {
+      const wrap = document.getElementById('masterFileList');
+      if (!wrap) return;
+      const q = (document.getElementById('masterSearch')?.value || '').trim().toUpperCase();
+      const files = (state.masterFiles || []).filter(f => {
+        if (!q) return true;
+        const m = f.meta || {};
+        return [f.name, f.originalName, m.displayName, m.kodSekolah, m.namaSekolah, m.deviceId]
+          .join(' ').toUpperCase().includes(q);
+      });
+      const countEl = document.getElementById('masterFileCount');
+      if (countEl) countEl.textContent = `(${files.length.toLocaleString()} fail)`;
+      if (!state.masterToken) {
+        wrap.innerHTML = '<div class="card-3d empty-state" style="grid-column:1/-1;padding:28px;">Log masuk sebagai Master Admin untuk melihat arkib.</div>';
+        return;
+      }
+      if (!files.length) {
+        wrap.innerHTML = '<div class="card-3d empty-state" style="grid-column:1/-1;padding:28px;">Belum ada fail dalam arkib, atau tiada fail sepadan dengan carian.</div>';
+        return;
+      }
+      wrap.innerHTML = files.map(f => {
+        const m = f.meta || {};
+        const idx = state.masterFiles.indexOf(f);
+        return `
+        <div class="card-3d file-card">
+          <div class="file-card-head">
+            <div style="min-width:0;">
+              <h4>📄 ${escapeHtml(m.displayName || f.originalName || f.name)}</h4>
+              <div class="file-meta">
+                Fail asal: <strong>${escapeHtml(m.originalName || f.originalName || f.name)}</strong><br/>
+                ${fmtUploadDate(f.createdAt)} • ${formatBytes(f.size)} • ${Number(m.rows || 0).toLocaleString()} rekod • ${Number(m.cols || 0)} kolum<br/>
+                ${m.kodSekolah ? `Sekolah: <strong>${escapeHtml(m.kodSekolah)}</strong>${m.namaSekolah ? ' — ' + escapeHtml(m.namaSekolah) : ''}${m.jumlahSekolah > 1 ? ` (+${m.jumlahSekolah - 1} sekolah lain)` : ''}<br/>` : ''}
+                Peranti: ${escapeHtml(String(m.deviceId || '—').slice(0, 22))} • Cara simpan: ${escapeHtml(m.modeLabel || m.mode || '—')}
+              </div>
+            </div>
+            <span class="school-badge" style="margin:0;">ARKIB</span>
+          </div>
+          <div class="file-actions">
+            <button class="btn-3d btn-primary btn-sm" data-master-recall="${idx}" type="button">↩️ Panggil Balik & Sort</button>
+            <button class="btn-3d btn-white btn-sm" data-master-download="${idx}" type="button">📥 Muat Turun Asal</button>
+            <button class="btn-3d btn-danger-soft btn-sm" data-master-delete="${idx}" type="button">🗑️ Padam Arkib</button>
+          </div>
+        </div>`;
+      }).join('');
+      wrap.querySelectorAll('[data-master-recall]').forEach(b =>
+        b.addEventListener('click', () => recallMasterFile(state.masterFiles[Number(b.dataset.masterRecall)], b)));
+      wrap.querySelectorAll('[data-master-download]').forEach(b =>
+        b.addEventListener('click', () => downloadMasterFile(state.masterFiles[Number(b.dataset.masterDownload)], b)));
+      wrap.querySelectorAll('[data-master-delete]').forEach(b =>
+        b.addEventListener('click', () => deleteMasterFile(state.masterFiles[Number(b.dataset.masterDelete)], b)));
+    }
+    async function fetchMasterBlob(f, btn, label) {
+      const parts = [];
+      let offset = 0;
+      const total = Number(f.size || 0);
+      while (offset < total) {
+        const res = await callGAS({
+          action: 'masterDownloadChunk', fileId: f.id,
+          offset, length: ARCHIVE_CHUNK_BYTES
+        });
+        const bytes = base64ToUint8(res.dataBase64);
+        if (!bytes.length) throw new Error('Data arkib kosong pada bahagian ' + offset + '.');
+        parts.push(bytes);
+        offset += bytes.length;
+        if (btn) btn.textContent = `${label} ${Math.min(100, Math.round(offset / total * 100))}%`;
+        if (res.done) break;
+      }
+      return new Blob(parts, { type: f.mimeType || 'application/octet-stream' });
+    }
+    function parseWorkbookBuffer(buf) {
+      const wb = XLSX.read(new Uint8Array(buf), { type: 'array', raw: false });
+      const firstSheet = wb.SheetNames[0];
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, defval: '' });
+      if (aoa.length < 2) throw new Error('Fail arkib kosong atau tiada baris data.');
+      const headers = aoa[0].map(h => String(h || '').trim());
+      if (!headers.some(h => h !== '')) throw new Error('Header fail arkib kosong.');
+      const rows = aoa.slice(1).filter(r => r.some(cell => String(cell).trim() !== ''));
+      if (!rows.length) throw new Error('Fail arkib tiada baris data.');
+      return { headers, rows, sample: rows[0] || [] };
+    }
+    async function recallMasterFile(f, btn) {
+      if (!f || btn.disabled) return;
+      const old = btn.textContent;
+      btn.disabled = true;
+      try {
+        const blob = await fetchMasterBlob(f, btn, 'Memanggil balik');
+        const parsed = parseWorkbookBuffer(await blob.arrayBuffer());
+        await ensureLocalLoaded();
+        const displayName = (f.meta && f.meta.displayName) || f.originalName || 'Fail Arkib';
+        const baseSheet = sheetNamePreviewFor(displayName);
+        let targetSheet = baseSheet, finalName = displayName;
+        if (state.localDatasets.has(baseSheet)) {
+          const replace = confirm(
+            `Fail "${displayName}" sudah ada dalam peranti ini.\n\n` +
+            `Tekan OK untuk GANTI data peranti dengan fail arkib ini.\n` +
+            `Tekan Cancel untuk simpan sebagai salinan baharu berasingan.`);
+          if (!replace) {
+            const r = resolveNewSheet(displayName);
+            targetSheet = r.sheet; finalName = r.display;
+          }
+        }
+        await saveLocalDataset({
+          sheet: targetSheet, name: finalName,
+          headers: parsed.headers, rows: parsed.rows, sample: parsed.sample,
+          hasKod: findColLocal(parsed.headers, ['KODSEKOLAH']) !== -1,
+          uploadedAt: new Date().toISOString(), source: 'arkib-master'
+        });
+        applyMetadata(localMetadata());
+        renderFileList();
+        switchView('dashboard');
+        showToast(`Fail arkib "${finalName}" telah dipanggil balik. Sekarang boleh disort dalam peranti ini.`);
+        if (window.sortLocalFile) window.sortLocalFile(targetSheet);
+      } catch (err) {
+        showToast('Gagal panggil balik arkib: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+    async function downloadMasterFile(f, btn) {
+      if (!f || btn.disabled) return;
+      const old = btn.textContent;
+      btn.disabled = true;
+      try {
+        const blob = await fetchMasterBlob(f, btn, 'Memuat turun');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (f.meta && f.meta.originalName) || f.originalName || f.name || 'fail-arkib.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        showToast('Fail asal arkib berjaya dimuat turun.');
+      } catch (err) {
+        showToast('Gagal muat turun arkib: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+    async function deleteMasterFile(f, btn) {
+      if (!f || btn.disabled) return;
+      if (!confirm(`Padam fail arkib "${(f.meta && f.meta.displayName) || f.name}"?\n\nFail ini akan dibuang dari folder arkib Master Admin.`)) return;
+      btn.disabled = true;
+      try {
+        await callGAS({ action: 'masterDelete', fileId: f.id });
+        state.masterFiles = state.masterFiles.filter(x => x.id !== f.id);
+        renderMasterFiles();
+        showToast('Fail arkib telah dipadam.');
+      } catch (err) {
+        showToast('Gagal padam arkib: ' + err.message, true);
+        btn.disabled = false;
+      }
+    }
+
+    // Tindakan baca sahaja boleh dicuba semula secara automatik
+    const RETRYABLE_ACTIONS = ['masterList'];
 
     async function callGAS(payload) {
+      // v24: data sort = tempatan. Pelayan hanya arkib + Master Admin.
+      if (LOCAL_ACTIONS.includes(payload.action)) return localCall(payload);
       const tries = RETRYABLE_ACTIONS.includes(payload.action) ? 3 : 1;
       let lastErr;
       for (let i = 0; i < tries; i++) {
@@ -1407,7 +2124,7 @@
       const res = await fetch(state.gasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...payload, pin: APP_PIN })
+        body: JSON.stringify({ ...payload, masterToken: state.masterToken || '' })
       });
       if (!res.ok) throw new Error('Ralat rangkaian HTTP ' + res.status);
       const text = await res.text();
@@ -1422,191 +2139,59 @@
       if (data.status === 'error') {
         const e = new Error(data.message || 'Ralat pelayan.');
         e.fromServer = true;
+        e.data = data;
         throw e;
       }
       return data;
     }
 
     /* ========================================================================
-     * KESELAMATAN KATA LALUAN (101010)
+     * v24 — PENGGUNA BIASA TERUS MASUK (tiada PIN berkongsi)
+     * Data hanya dari peranti sendiri. Master Admin log masuk berasingan.
      * ======================================================================== */
-    function unlockApp() {
-      const val = document.getElementById('pinInput').value.trim();
-      const err = document.getElementById('pinError');
-      if (val !== APP_PIN) {
-        err.textContent = 'Kata laluan salah. Sila cuba lagi.';
-        document.getElementById('pinInput').focus();
-        return;
-      }
-      err.textContent = '';
-      localStorage.setItem('ds_auth', '1');
-      document.getElementById('lockScreen').style.display = 'none';
-      document.getElementById('appShell').style.display = 'block';
-      initAfterUnlock();
-    }
-
-    document.getElementById('btnUnlock').addEventListener('click', unlockApp);
-    document.getElementById('pinInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') unlockApp();
+    document.getElementById('btnMaster').addEventListener('click', openMasterLogin);
+    document.getElementById('btnMasterLogin').addEventListener('click', masterLogin);
+    document.getElementById('btnMasterCancel').addEventListener('click', closeMasterLogin);
+    document.getElementById('masterPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') masterLogin();
     });
-
-    document.getElementById('togglePinVis').addEventListener('click', () => {
-      const inp = document.getElementById('pinInput');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+    document.getElementById('masterModal').addEventListener('click', (e) => {
+      if (e.target.id === 'masterModal') closeMasterLogin();
     });
-
-    document.getElementById('btnLock').addEventListener('click', () => {
-      localStorage.removeItem('ds_auth');
-      sessionStorage.removeItem('ds_auth');
-      document.getElementById('pinInput').value = '';
-      document.getElementById('appShell').style.display = 'none';
-      document.getElementById('lockScreen').style.display = 'flex';
-    });
+    document.getElementById('btnMasterRefresh').addEventListener('click', () => loadMasterFiles(true));
+    document.getElementById('btnMasterLogout').addEventListener('click', () => masterLogout(false));
+    document.getElementById('masterSearch').addEventListener('input', renderMasterFiles);
 
     /* ========================================================================
      * NAVIGASI UTAMA & INISIALISASI
      * ======================================================================== */
     document.querySelectorAll('.nav-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('view-' + btn.dataset.view).classList.add('active');
+        switchView(btn.dataset.view);
+        if (btn.dataset.view === 'master') loadMasterFiles();
       });
     });
 
-    async function initAfterUnlock() {
-      if (!state.gasUrl) {
-        setConnStatus(false, 'Belum Tetap URL');
-        showToast('URL Google Apps Script belum ditetapkan pada baris ke-5 fail index.html.', true);
-        return;
-      }
-      await initMetadata();
-    }
-
-    const META_LS_KEY = 'ds_meta_cache_v1';
-    // v21: cache senarai fail BERASINGAN — senarai fail mesti muncul
-    // serta-merta daripada simpanan peranti, tanpa menunggu getMetadata
-    // yang berat (bina indeks 58k+ baris) atau cold start Apps Script.
-    const FILES_LS_KEY = 'ds_files_cache_v1';
-    function loadCachedFiles() {
-      try {
-        const c = JSON.parse(localStorage.getItem(FILES_LS_KEY) || 'null');
-        if (Array.isArray(c) && c.length) return c;
-      } catch (e) {}
-      return null;
-    }
-    function saveCachedFiles(files) {
-      try {
-        if (Array.isArray(files) && files.length) localStorage.setItem(FILES_LS_KEY, JSON.stringify(files));
-      } catch (e) {}
-    }
-    function paintCachedFiles() {
-      const cf = loadCachedFiles();
-      if (cf) {
-        state.files = cf;
-        state.filesLoaded = true;
-        state.filesStale = true; // paparan terakhir — sedang disegarkan di latar
-        renderFileList();
-      }
-    }
-
-    function loadCachedMetadata() {
-      try {
-        const c = JSON.parse(localStorage.getItem(META_LS_KEY) || 'null');
-        if (c && c.url === state.gasUrl && c.data) return c.data;
-      } catch (e) {}
-      return null;
-    }
-
-    async function initMetadata() {
-      // Papar indeks tersimpan serta-merta, kemudian segarkan di latar belakang
-      paintCachedFiles(); // v21: senarai fail terus muncul — jangan tunggu rangkaian
-      const cached = loadCachedMetadata();
-      if (cached) {
-        applyMetadata(cached);
-        setConnStatus(true, `${cached.schools.length} Sekolah`);
-      }
-      loadFiles(); // v21: laluan RINGAN (listFiles) selari — jangan tunggu getMetadata yang berat
-      await loadMetadata(!!cached);
-    }
-
-    /* ------------------------------------------------------------------
-     * SAMBUNGAN AUTOMATIK SEPANJANG MASA
-     * - Sambung sendiri bila aplikasi dibuka
-     * - Segar data di latar belakang setiap 5 minit
-     * - Cuba sambung semula sendiri jika gagal / talian terputus
-     * - Segar semula bila tab dibuka kembali atau internet kembali
-     * ------------------------------------------------------------------ */
-    const AUTO_REFRESH_MS = 5 * 60 * 1000;
-    const conn = { loading: null, lastOk: 0, retryTimer: null, retryDelay: 5000, refreshTimer: null, started: false };
-
-    function scheduleReconnect() {
-      clearTimeout(conn.retryTimer);
-      const wait = conn.retryDelay;
-      conn.retryDelay = Math.min(conn.retryDelay * 2, 60000);
-      let left = Math.round(wait / 1000);
-      const hasData = state.metadata.schools.length > 0;
-      const tick = () => {
-        if (left <= 0) { loadMetadata(true); return; }
-        setConnStatus(hasData, hasData
-          ? `${state.metadata.schools.length} Sekolah • sambung semula ${left}s`
-          : `Menyambung semula dalam ${left}s...`);
-        left--;
-        conn.retryTimer = setTimeout(tick, 1000);
-      };
-      tick();
-    }
-
-    function startAutoConnection() {
-      if (conn.started) return;
-      conn.started = true;
-      conn.refreshTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && navigator.onLine !== false) loadMetadata(true);
-      }, AUTO_REFRESH_MS);
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && Date.now() - conn.lastOk > 60000) loadMetadata(true);
-      });
-      window.addEventListener('online', () => {
-        conn.retryDelay = 5000;
-        loadMetadata(true);
-      });
-      window.addEventListener('offline', () => {
-        const hasData = state.metadata.schools.length > 0;
-        setConnStatus(false, hasData ? `${state.metadata.schools.length} Sekolah • Luar talian` : 'Luar talian');
-      });
+    async function initApp() {
+      setMasterUi();
+      setConnStatus(false, 'Memuat data peranti...');
+      await ensureLocalLoaded();
+      applyMetadata(localMetadata());
+      renderFileList();
+      updateArchiveStatusUI();
+      const n = state.metadata.schools.length;
+      setConnStatus(true, n ? `${n} Sekolah • peranti ini` : 'Data peranti ini sahaja');
+      // Hantar arkib yang tertunggak (jika ada) secara automatik di latar.
+      processArchiveQueue().catch(() => {});
+      if (state.masterToken) loadMasterFiles().catch(() => {});
     }
 
     async function loadMetadata(silent = false) {
-      // Elak panggilan bertindih
-      if (conn.loading) return conn.loading;
-      clearTimeout(conn.retryTimer);
-      startAutoConnection();
-      const hasData = state.metadata.schools.length > 0;
-      if (!hasData) setConnStatus(false, 'Menyambung ke Google Sheet...');
-      else if (!silent) setConnStatus(true, `${state.metadata.schools.length} Sekolah • menyegar...`);
-
-      conn.loading = (async () => {
-        try {
-          const res = await callGAS({ action: 'getMetadata' });
-          applyMetadata(res);
-          try { localStorage.setItem(META_LS_KEY, JSON.stringify({ url: state.gasUrl, data: { dataVer: res.dataVer || '', headers: res.headers, counts: res.counts, schools: res.schools, files: res.files || [] } })); } catch (e) {}
-          conn.lastOk = Date.now();
-          conn.retryDelay = 5000;
-          setConnStatus(true, `${state.metadata.schools.length} Sekolah`);
-          return true;
-        } catch (err) {
-          if (!silent) showToast(err.message, true);
-          // Jangan berhenti: cuba sambung semula secara automatik
-          if (!(err && err.fromServer)) scheduleReconnect();
-          else setConnStatus(false, 'Ralat pelayan');
-          return false;
-        } finally {
-          conn.loading = null;
-        }
-      })();
-      return conn.loading;
+      await ensureLocalLoaded();
+      applyMetadata(localMetadata());
+      const n = state.metadata.schools.length;
+      setConnStatus(true, n ? `${n} Sekolah • peranti ini` : 'Data peranti ini sahaja');
+      return true;
     }
 
     function applyMetadata(res) {
@@ -1618,9 +2203,9 @@
         };
         if (window.renderAdvPanel) setTimeout(window.renderAdvPanel, 0);
 
-        // v13: senarai fail generik dari Google Sheet (kekal selagi tidak dipadam)
+        // v24: senarai fail dalam peranti ini sahaja
         state.files = Array.isArray(res.files) ? res.files : (state.files || []);
-        if (Array.isArray(res.files)) { state.filesLoaded = true; state.filesStale = false; saveCachedFiles(state.files); }
+        if (Array.isArray(res.files)) { state.filesLoaded = true; state.filesStale = false; }
         renderFileList();
         if (!Array.isArray(res.files)) loadFiles();
 
@@ -1646,7 +2231,7 @@
           <div>• <strong>Rekod Murid:</strong> ${(state.metadata.counts.MURID || 0).toLocaleString()} baris (${(state.metadata.headers.MURID || []).length} kolum)</div>
           <div>• <strong>Rekod Guru:</strong> ${(state.metadata.counts.GURU || 0).toLocaleString()} baris (${(state.metadata.headers.GURU || []).length} kolum)</div>
           <div>• <strong>Rekod AKP:</strong> ${(state.metadata.counts.AKP || 0).toLocaleString()} baris (${(state.metadata.headers.AKP || []).length} kolum)</div>
-          <div>• <strong>Fail Excel lain:</strong> ${extraFiles.length} fail${extraFiles.length ? ' — ' + extraFiles.map(f => escapeHtml(f.name) + ' (' + Number(f.count || 0).toLocaleString() + ')').join(', ') : ''}</div>
+          <div>• <strong>Fail lain dalam peranti ini:</strong> ${extraFiles.length} fail${extraFiles.length ? ' — ' + extraFiles.map(f => escapeHtml(f.name) + ' (' + Number(f.count || 0).toLocaleString() + ')').join(', ') : ''}</div>
         `;
     }
 
@@ -1727,66 +2312,17 @@
       if (state.currentSchool) {
         await loadSelectedSchool({ kod: state.currentSchool.kodSekolah, force: true });
       } else if (ok) {
-        showToast('Indeks sekolah berjaya disegarkan.');
+        showToast('Indeks sekolah dalam peranti ini berjaya disegarkan.');
       }
     });
 
     /* ------------------------------------------------------------------
-     * CACHE DATA SEKOLAH DI PERANTI (pilih sekolah yang sama = serta-merta)
+     * v24: data sekolah diambil dari fail dalam peranti ini sahaja.
      * ------------------------------------------------------------------ */
-    const SCHOOL_LS_KEY = 'ds_school_cache_v1';
-    const SCHOOL_LS_MAX = 15;
-    const schoolMem = new Map();      // kod -> { ver, t, data }
-    const schoolInflight = new Map(); // kod -> Promise
-
-    function schoolLsLoad() {
-      try { return JSON.parse(localStorage.getItem(SCHOOL_LS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    function fetchSchool(kod) {
+      return localCall({ action: 'getSchoolData', kodSekolah: kod });
     }
-
-    function getCachedSchool(kod) {
-      let c = schoolMem.get(kod);
-      if (!c) {
-        const all = schoolLsLoad();
-        if (all[kod]) { c = all[kod]; schoolMem.set(kod, c); }
-      }
-      if (!c) return null;
-      // Abaikan cache jika data di Google Sheet sudah berubah (versi berbeza)
-      if (state.metadata.dataVer && c.ver && c.ver !== state.metadata.dataVer) return null;
-      return c;
-    }
-
-    function putCachedSchool(kod, data) {
-      const entry = { ver: data.dataVer || state.metadata.dataVer || '', t: Date.now(), data };
-      schoolMem.set(kod, entry);
-      const all = schoolLsLoad();
-      all[kod] = entry;
-      const keys = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0));
-      keys.slice(SCHOOL_LS_MAX).forEach(k => delete all[k]);
-      for (let i = 0; i < 4; i++) {
-        try { localStorage.setItem(SCHOOL_LS_KEY, JSON.stringify(all)); break; }
-        catch (e) {
-          // Storan penuh: buang rekod paling lama dan cuba lagi
-          const ks = Object.keys(all).sort((a, b) => (all[a].t || 0) - (all[b].t || 0));
-          if (ks.length <= 1) break;
-          delete all[ks[0]];
-        }
-      }
-    }
-
-    function fetchSchool(kod, force = false) {
-      const key = kod + (force ? '|f' : '');
-      if (schoolInflight.has(key)) return schoolInflight.get(key);
-      const p = callGAS({ action: 'getSchoolData', kodSekolah: kod, refresh: force })
-        .then(res => { putCachedSchool(res.kodSekolah || kod, res); return res; })
-        .finally(() => schoolInflight.delete(key));
-      schoolInflight.set(key, p);
-      return p;
-    }
-
-    function prefetchSchool(kod) {
-      if (!kod || getCachedSchool(kod) || schoolInflight.has(kod)) return;
-      fetchSchool(kod).catch(() => {});
-    }
+    function prefetchSchool(kod) { /* data sudah dalam peranti — tiada perlu ambil awal */ }
 
     function applySchoolData(res, keepTableState) {
       const sameSchool = keepTableState && state.currentSchool && state.currentSchool.kodSekolah === res.kodSekolah;
@@ -1813,21 +2349,11 @@
       card.style.display = 'block';
       const nama = (state.metadata.schools.find(s => s.kod === kod) || {}).nama || '';
       document.getElementById('schoolLoadingTitle').textContent = `Memuat data ${kod}${nama ? ' — ' + nama : ''}...`;
-      const sub = document.getElementById('schoolLoadingSub');
-      const t0 = Date.now();
-      clearInterval(showSchoolLoading._timer);
-      const upd = () => {
-        const sec = Math.round((Date.now() - t0) / 1000);
-        sub.textContent = sec < 4
-          ? 'Sedang mengambil data Murid, Guru & AKP dari Google Sheet...'
-          : `Sedang mengambil data dari Google Sheet... ${sec}s (kali pertama untuk sekolah ini lebih lama, seterusnya serta-merta)`;
-      };
-      upd();
-      showSchoolLoading._timer = setInterval(upd, 1000);
+      document.getElementById('schoolLoadingSub').textContent =
+        'Sedang menyusun data Murid, Guru & AKP dari fail dalam peranti ini.';
     }
 
     function hideSchoolLoading() {
-      clearInterval(showSchoolLoading._timer);
       document.getElementById('schoolLoadingCard').style.display = 'none';
     }
 
@@ -1837,41 +2363,24 @@
       const o = (opts && typeof opts === 'object' && !(opts instanceof Event)) ? opts : {};
       const raw = (o.kod || schoolInput.value).trim();
       if (!raw) {
-        showToast('Sila taip atau pilih Kod Sekolah terlebih dahulu.', true);
+        showToast('Sila taip atau pilih Kod Sekolah terlebih dahulu. Jika belum ada data, muat naik fail Excel anda di tab Muat Naik Excel.', true);
         return;
       }
-      // Ambil kod pertama sekiranya pengguna menaip kod + nama
       const kod = raw.split(/\s+/)[0].toUpperCase();
       const seq = ++schoolRequestSeq;
       const btn = document.getElementById('btnLoadSchool');
-
-      // 1) Ada dalam peranti? Papar SERTA-MERTA
-      const cached = o.force ? null : getCachedSchool(kod);
-      if (cached) {
-        applySchoolData(cached.data, false);
-        // Segar senyap di latar belakang jika cache lebih 10 minit
-        if (Date.now() - (cached.t || 0) > 10 * 60 * 1000) {
-          fetchSchool(kod).then(res => {
-            if (seq === schoolRequestSeq) applySchoolData(res, true);
-          }).catch(() => {});
-        }
-        return;
-      }
-
-      // 2) Belum ada: ambil dari Google Sheet
       const oldHtml = btn.dataset.html || btn.innerHTML;
       btn.dataset.html = oldHtml;
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner" style="border-top-color:#fff; border-color:rgba(255,255,255,0.3);"></span> Memuat Data...`;
       const keepView = o.force && state.currentSchool && state.currentSchool.kodSekolah === kod;
       if (!keepView) showSchoolLoading(kod);
-
       try {
-        const res = await fetchSchool(kod, !!o.force);
-        if (seq !== schoolRequestSeq) return; // pengguna sudah pilih sekolah lain
+        const res = await fetchSchool(kod);
+        if (seq !== schoolRequestSeq) return;
         hideSchoolLoading();
         applySchoolData(res, !!keepView);
-        if (o.force) showToast(`Data sekolah ${res.kodSekolah} telah disegarkan.`);
+        if (o.force) showToast(`Data sekolah ${res.kodSekolah} telah disegarkan dari peranti ini.`);
       } catch (err) {
         if (seq !== schoolRequestSeq) return;
         hideSchoolLoading();
@@ -2661,7 +3170,7 @@
           } catch (err) {
             if (seq !== menuSeq) return;
             const msg = err.message || String(err);
-            const hint = /Tindakan tidak dikenali/i.test(msg) ? '<br><small>Sila kemas kini code.gs dan buat <b>Deploy → Manage deployments → Edit → New version</b>.</small>' : '';
+            const hint = '';
             listEl.innerHTML = `<div class="fm-load" style="color:#dc2626;">Gagal ambil nilai: ${escapeHtml(msg)}${hint}</div>`;
           }
           placeAdvMenu(i);
@@ -2758,9 +3267,28 @@
         }));
       }
       window.renderAdvPanel = renderAdv;
+      // v24: butang "Sort Data Ini" pada kad fail — buka senarai fail itu terus.
+      window.sortLocalFile = function (sheet) {
+        adv.cats = [sheet];
+        adv.conds = [];
+        adv.groupBy = '';
+        save();
+        renderAdv();
+        switchView('dashboard');
+        const det = document.getElementById('advDetails');
+        if (det) det.open = true;
+        pendingAutoList = sheet;
+        const runBtn = document.getElementById('advRun');
+        if (runBtn) runBtn.click();
+        setTimeout(() => {
+          const el = document.getElementById('advPanel');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      };
 
       /* ---------- SENARAI REKOD: jadual biasa + susun + cetak + Excel + PDF ---------- */
       let lastRun = null;
+      let pendingAutoList = null; // v24: buka senarai automatik selepas Kira Jumlah
       let list = null; // { cat, headers, rows, count, total, truncated, sortIdx, asc, page, pageSize }
       let pendingCols = null; // v19: draf tick pemilih Kolum yang belum diguna
       let colsPanelListenersOn = false; // v22: pendengar resize/scroll panel Kolum
@@ -2882,7 +3410,7 @@
         } catch (err) {
           if (token !== loadToken) return;
           const msg = err.message || String(err);
-          const hint = /Tindakan tidak dikenali/i.test(msg) ? '<br><small>Sila kemas kini code.gs dan buat <b>Deploy → Manage deployments → Edit → New version</b>.</small>' : '';
+          const hint = '';
           box.innerHTML = `<div class="adv-list" style="color:#dc2626;">Gagal ambil senarai: ${escapeHtml(msg)}${hint} <button type="button" class="btn-3d btn-white btn-sm" data-adv-retry style="margin-left:8px;">↻ Cuba Lagi</button></div>`;
           const rb = box.querySelector('[data-adv-retry]');
           if (rb) rb.addEventListener('click', () => loadList(cat, true));
@@ -3336,7 +3864,11 @@
           // Mula ambil senarai di belakang tabir supaya "Papar Senarai" keluar serta-merta
           prefetchRows(adv.cats.filter(cat => res.results[cat] && res.results[cat].count > 0 && res.results[cat].count <= 60000));
           // v18: kalau senarai sedang terbuka, ia mesti ikut syarat baharu juga.
-          if (list) loadList(list.cat);
+          if (pendingAutoList) {
+            const target = pendingAutoList;
+            pendingAutoList = null;
+            if (res.results[target] && res.results[target].count > 0) loadList(target);
+          } else if (list) loadList(list.cat);
         } catch (err) {
           out.innerHTML = `<div style="color:#dc2626;">Gagal: ${escapeHtml(err.message || String(err))}</div>`;
         } finally {
@@ -3480,16 +4012,16 @@
       const name = document.getElementById('fileDisplayName').value;
       const mode = getUploadMode();
       const el = document.getElementById('sheetNamePreview');
-      if (!String(name || '').trim()) { el.innerHTML = 'Akan disimpan sebagai tab Google Sheet: <strong>—</strong>'; return; }
+      if (!String(name || '').trim()) { el.innerHTML = 'Akan disimpan dalam peranti ini sebagai: <strong>—</strong>'; return; }
       if (mode === 'new') {
         const r = resolveNewSheet(name);
         el.innerHTML = r.n > 1
-          ? '🆕 Akan disimpan sebagai tab baharu: <strong>' + escapeHtml(r.sheet) + '</strong> — fail baharu: <strong>' + escapeHtml(r.display) + '</strong>. Data lama kekal.'
-          : '🆕 Akan disimpan sebagai tab baharu: <strong>' + escapeHtml(r.sheet) + '</strong>.';
+          ? '🆕 Akan disimpan sebagai fail baharu dalam peranti ini: <strong>' + escapeHtml(r.display) + '</strong>. Data lama dalam peranti kekal.'
+          : '🆕 Akan disimpan sebagai fail baharu dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong>.';
       } else if (mode === 'replace') {
-        el.innerHTML = '🔄 Akan MENGGANTIKAN tab: <strong>' + escapeHtml(sheetNamePreviewFor(name)) + '</strong> — data lama dalam tab ini akan dipadam.';
+        el.innerHTML = '🔄 Akan MENGGANTIKAN data lama dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong> — fail lama kekal dalam arkib Master Admin.';
       } else {
-        el.innerHTML = '➕ Akan DITAMBAH di bawah tab: <strong>' + escapeHtml(sheetNamePreviewFor(name)) + '</strong> — baris baharu disambung di bawah data lama.';
+        el.innerHTML = '➕ Akan DITAMBAH di bawah data lama dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong> — baris baharu disambung di bawah data lama.';
       }
     }
 
@@ -3517,7 +4049,7 @@
         return;
       }
       if (!files.length) {
-        listEl.innerHTML = `<div style="font-size:0.86rem; color:var(--text-muted);">Belum ada fail sedia ada. Muat naik dahulu dengan <strong>Sheet Baharu</strong>, atau taip Nama Fail baharu di bawah.</div>`;
+        listEl.innerHTML = `<div style="font-size:0.86rem; color:var(--text-muted);">Belum ada fail sedia ada dalam peranti ini. Muat naik dahulu dengan <strong>Fail Baharu</strong>, atau taip Nama Fail baharu di bawah.</div>`;
         noteEl.textContent = '';
         return;
       }
@@ -3528,7 +4060,7 @@
             <span class="radio-dot"></span>
             <span style="flex:1; min-width:0;">
               <span class="ex-name">📄 ${escapeHtml(f.name)}</span><br/>
-              <span class="ex-meta">${escapeHtml(f.sheet)} • ${Number(f.count || 0).toLocaleString()} rekod • ${(f.headers || []).length} kolum • ${fmtUploadDate(f.uploadedAt)}</span>
+              <span class="ex-meta">${Number(f.count || 0).toLocaleString()} rekod • ${(f.headers || []).length} kolum • ${fmtUploadDate(f.uploadedAt)} • dalam peranti ini</span>
             </span>
             <span style="font-size:0.76rem; font-weight:800; color:var(--primary); flex-shrink:0;">${selected ? '✓ Dipilih' : 'Pilih'}</span>
           </button>`;
@@ -3615,12 +4147,12 @@
           if (!rows.length) throw new Error('Fail tiada baris data selepas header.');
           const sample = rows[0] || [];
           const hasKod = headers.some(h => h.toUpperCase().replace(/[^A-Z0-9]/g, '').includes('KODSEKOLAH'));
-          state.parsedFile = { fileName: file.name, headers, rows, sample };
+          state.parsedFile = { fileName: file.name, file, headers, rows, sample }; // v24: fail asal untuk arkib Master Admin
 
           infoEl.innerHTML = `
             <strong>${escapeHtml(file.name)}</strong><br/>
             ${rows.length.toLocaleString()} baris • ${headers.length} kolum
-            ${hasKod ? ' • <span style="color:#059669;font-weight:700;">✓ KODSEKOLAH dikesan — boleh dicari ikut sekolah</span>' : ' • <span style="color:#d97706;font-weight:700;">Tiada KODSEKOLAH — fail tetap disimpan, cuma tidak boleh dicari ikut sekolah</span>'}
+            ${hasKod ? ' • <span style="color:#059669;font-weight:700;">✓ KODSEKOLAH dikesan — boleh dicari ikut sekolah</span>' : ' • <span style="color:#d97706;font-weight:700;">Tiada KODSEKOLAH — fail tetap boleh disort, cuma tidak boleh dicari ikut sekolah</span>'}
           `;
           previewEl.innerHTML = `
             <div class="preview-box">
@@ -3631,7 +4163,7 @@
             </div>`;
           previewEl.style.display = 'block';
           document.getElementById('progGeneric').style.width = '0%';
-          document.getElementById('progTextGeneric').textContent = 'Sedia untuk muat naik';
+          document.getElementById('progTextGeneric').textContent = 'Sedia — tekan Muat Naik Fail Ini untuk sort dalam peranti ini + arkib automatik';
           btnUpload.disabled = false;
         } catch (err) {
           infoEl.innerHTML = `<span style="color:var(--danger);">Ralat fail: ${escapeHtml(err.message)}</span>`;
@@ -3676,7 +4208,7 @@
       const ok = await loadFiles(true);
       btn.disabled = false;
       btn.textContent = old;
-      showToast(ok ? 'Senarai fail telah disegarkan.' : 'Gagal menyegar senarai fail. Cuba lagi sebentar lagi.', !ok);
+      showToast(ok ? 'Senarai fail dalam peranti ini telah disegarkan.' : 'Gagal menyegar senarai fail.', !ok);
     });
 
     async function runGenericUpload() {
@@ -3688,9 +4220,11 @@
         document.getElementById('fileDisplayName').focus();
         return;
       }
+      await ensureLocalLoaded();
       const mode = getUploadMode();
       const baseSheet = sheetNamePreviewFor(fileName);
-      const existing = (state.files || []).find(f => f.sheet === baseSheet);
+      const existingDs = state.localDatasets.get(baseSheet) || null;
+      const existing = existingDs ? datasetToFile(existingDs) : null;
       let targetSheetName = baseSheet;
       let finalDisplayName = fileName;
 
@@ -3699,21 +4233,21 @@
           const r = resolveNewSheet(fileName);
           targetSheetName = r.sheet;
           finalDisplayName = r.display;
-          if (!confirm(`Fail "${existing.name}" sudah wujud (${Number(existing.count || 0).toLocaleString()} rekod).\n\nSheet Baharu: fail ini akan disimpan sebagai "${finalDisplayName}" (tab ${targetSheetName}).\nData lama TIDAK disentuh. Teruskan?`)) return;
+          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nFail Baharu: fail ini akan disimpan sebagai "${finalDisplayName}" dalam peranti ini.\nData lama dalam peranti tidak disentuh, dan salinan asalnya sudah ada dalam arkib Master Admin. Teruskan?`)) return;
         }
       } else if (mode === 'replace') {
         if (existing) {
-          if (!confirm(`Fail "${existing.name}" sudah wujud (${Number(existing.count || 0).toLocaleString()} rekod).\n\nGanti Data Lama akan MEMADAM data lama dan ganti dengan fail baharu ini. Teruskan?`)) return;
+          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nGanti Data Lama akan menggantikan data dalam peranti ini dengan fail baharu.\nFail lama tidak hilang — salinan asalnya sudah tersimpan dalam arkib Master Admin sejak ia dimuat naik dahulu. Teruskan?`)) return;
         }
       } else { // append — Sambung ke Bawah
         if (existing) {
           const sameHeaders = existing.headers.length === parsed.headers.length &&
             existing.headers.every((h, i) => String(h).toUpperCase() === String(parsed.headers[i] || '').trim().toUpperCase());
           if (!sameHeaders) {
-            showToast('Header fail ini tidak sama dengan fail sedia ada. Guna Sheet Baharu atau Ganti, atau pastikan header sama sebelum Sambung ke Bawah.', true);
+            showToast('Header fail ini tidak sama dengan fail sedia ada dalam peranti ini. Guna Fail Baharu atau Ganti, atau pastikan header sama sebelum Sambung ke Bawah.', true);
             return;
           }
-          if (!confirm(`Fail "${existing.name}" sudah wujud. ${parsed.rows.length.toLocaleString()} baris baharu akan DITAMBAH di bawah ${Number(existing.count || 0).toLocaleString()} rekod sedia ada. Teruskan?`)) return;
+          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini. ${parsed.rows.length.toLocaleString()} baris baharu akan DITAMBAH di bawah ${Number(existing.count || 0).toLocaleString()} rekod sedia ada. Teruskan?`)) return;
         }
       }
 
@@ -3722,47 +4256,69 @@
       const progTxt = document.getElementById('progTextGeneric');
       btn.disabled = true;
       const totalRows = parsed.rows.length;
-      const totalBatches = Math.ceil(totalRows / BATCH_UPLOAD_SIZE);
-      const uploadT0 = Date.now(); // v23: anggaran masa siap
-      let savedSheet = targetSheetName;
-      let savedName = finalDisplayName;
       try {
-        for (let b = 0; b < totalBatches; b++) {
-          const chunk = parsed.rows.slice(b * BATCH_UPLOAD_SIZE, (b + 1) * BATCH_UPLOAD_SIZE);
-          let etaTxt = '';
-          const elapsedS = (Date.now() - uploadT0) / 1000;
-          const sentSoFar = b * BATCH_UPLOAD_SIZE;
-          if (b > 0 && elapsedS > 0 && sentSoFar > 0) {
-            const eta = Math.ceil((totalRows - sentSoFar) / (sentSoFar / elapsedS));
-            if (eta > 0) etaTxt = ` • lebih kurang ${eta}s lagi`;
-          }
-          progTxt.textContent = `Menghantar batch ${b + 1} / ${totalBatches} (${Math.min((b + 1) * BATCH_UPLOAD_SIZE, totalRows).toLocaleString()} baris)...${etaTxt}`;
-          const payload = {
-            action: 'uploadFileBatch',
-            fileName: fileName,
-            mode: mode,
-            batchIndex: b,
-            headers: parsed.headers,
-            rows: chunk,
-            totalRows: totalRows,
-            isLastBatch: b === totalBatches - 1
+        // 1) Simpan dalam peranti ini sahaja — untuk sort serta-merta.
+        progBar.style.width = '12%';
+        progTxt.textContent = 'Menyimpan dalam peranti ini...';
+        let ds;
+        if (mode === 'append' && existingDs) {
+          ds = {
+            ...existingDs,
+            rows: (existingDs.rows || []).concat(parsed.rows),
+            uploadedAt: new Date().toISOString(), source: 'peranti'
           };
-          if (mode === 'new') payload.targetSheetName = targetSheetName;
-          const up = await callGAS(payload);
-          if (typeof up.rowsWritten !== 'number') {
-            throw new Error('Pelayan tidak mengesahkan penyimpanan batch ' + (b + 1) + '.');
-          }
-          if (up.sheetName) { savedSheet = up.sheetName; targetSheetName = up.sheetName; }
-          if (up.fileName) savedName = up.fileName;
-          progBar.style.width = Math.round(((b + 1) / totalBatches) * 100) + '%';
+        } else {
+          ds = {
+            sheet: targetSheetName, name: finalDisplayName,
+            headers: parsed.headers, rows: parsed.rows, sample: parsed.sample,
+            hasKod: findColLocal(parsed.headers, ['KODSEKOLAH']) !== -1,
+            uploadedAt: new Date().toISOString(), source: 'peranti'
+          };
         }
-        progTxt.textContent = `Selesai! ${totalRows.toLocaleString()} rekod "${savedName}" berjaya disimpan ke Google Sheet (tab ${savedSheet}).`;
-        showToast(`Muat naik "${savedName}" selesai (${totalRows.toLocaleString()} baris).`);
+        await saveLocalDataset(ds);
+        applyMetadata(localMetadata());
+        renderFileList();
+        progBar.style.width = '25%';
+
+        // 2) Arkibkan fail ASAL automatik untuk Master Admin sahaja.
+        const originalFile = parsed.file || null;
+        let archiveMsg = '';
+        if (!originalFile) {
+          archiveMsg = 'Data disimpan dalam peranti ini. (Fail asal tidak tersedia untuk diarkibkan.)';
+        } else if (originalFile.size > ARCHIVE_MAX_BYTES) {
+          archiveMsg = `Data disimpan dalam peranti ini, tetapi fail asal (${formatBytes(originalFile.size)}) melebihi had arkib 25 MB — ia TIDAK diarkibkan. Kecilkan fail jika mahu Master Admin dapat memanggilnya balik.`;
+          progTxt.textContent = archiveMsg;
+          showToast(archiveMsg, true);
+        } else {
+          const schoolMeta = extractSchoolMeta(parsed.headers, parsed.rows);
+          const modeLabel = mode === 'new' ? 'Fail Baharu' : mode === 'replace' ? 'Ganti Data Lama' : 'Sambung ke Bawah';
+          await queueArchive(originalFile, {
+            displayName: finalDisplayName,
+            originalName: originalFile.name,
+            mode, modeLabel, targetSheet: targetSheetName,
+            rows: totalRows, cols: parsed.headers.length,
+            deviceId: getDeviceId(),
+            uploadedAt: new Date().toISOString(),
+            ...schoolMeta
+          });
+          progTxt.textContent = 'Data siap disort dalam peranti ini. Menghantar salinan asal ke arkib Master Admin...';
+          const ok = await processArchiveQueue((pct) => {
+            progBar.style.width = Math.round(25 + pct * 0.75) + '%';
+            progTxt.textContent = `Mengarkibkan fail asal untuk Master Admin... ${pct}%`;
+          });
+          archiveMsg = ok
+            ? `Selesai! "${finalDisplayName}" (${totalRows.toLocaleString()} rekod) disimpan dalam peranti ini dan salinan asalnya telah diarkibkan untuk Master Admin.`
+            : `Data "${finalDisplayName}" siap dalam peranti ini. Salinan arkib belum sampai (internet/pelayan) — ia disimpan dalam peranti dan akan dihantar automatik bila internet kembali.`;
+        }
+        showToast(archiveMsg, /belum sampai|melebihi had/.test(archiveMsg));
         clearGenericUpload();
+        // Papar semula mesej siap SELEPAS borang dibersihkan (clear reset teks).
+        progBar.style.width = '100%';
+        progTxt.textContent = archiveMsg;
         document.getElementById('fileDisplayName').value = '';
         updateSheetPreview();
-        await loadMetadata();
-        await loadFiles();
+        applyMetadata(localMetadata());
+        renderFileList();
       } catch (err) {
         progTxt.textContent = 'Ralat: ' + err.message;
         showToast('Gagal muat naik: ' + err.message, true);
@@ -3771,31 +4327,13 @@
       }
     }
 
-    /* ---------- Senarai fail kekal (dari Google Sheet) ---------- */
+    /* ---------- Senarai fail dalam peranti ini ---------- */
     let filesLoadTimer = null;
     async function loadFiles(verify = false) {
-      state.filesLoading = true;
+      await ensureLocalLoaded();
+      refreshLocalFiles();
       renderFileList();
-      try {
-        // v23: verify=true (butang Segar) semak kiraan sebenar setiap fail
-        // dari Google Sheet — penting selepas fail diimport terus dalam
-        // Sheet (Fail > Import), supaya kiraan yang dipaparkan tepat.
-        const res = await callGAS({ action: 'listFiles', verify: !!verify });
-        state.files = Array.isArray(res.files) ? res.files : [];
-        if (Array.isArray(res.files)) { state.filesLoaded = true; state.filesStale = false; saveCachedFiles(state.files); }
-        renderFileList();
-        return true;
-      } catch (err) {
-        // v21: jangan padam senarai lama bila gagal — kekalkan paparan
-        // terakhir dan cuba semula sekali secara automatik (tanpa refresh).
-        renderFileList();
-        if (!loadFiles._retryTimer) {
-          loadFiles._retryTimer = setTimeout(() => { loadFiles._retryTimer = null; loadFiles(verify); }, 4000);
-        }
-        return false;
-      } finally {
-        state.filesLoading = false;
-      }
+      return true;
     }
 
     function fmtUploadDate(iso) {
@@ -3811,7 +4349,7 @@
       if (!wrap) return;
       const files = state.files || [];
       document.getElementById('fileListCount').textContent = files.length ? `(${files.length} fail)` : '';
-      // v21: semasa senarai masih dimuat, tunjukkan MEMUAT — bukan "Belum ada
+      // Semasa senarai peranti masih dimuat, tunjukkan MEMUAT — bukan "Belum ada
       // fail". Mesej kosong itu yang membuat pengguna sangka data hilang dan
       // refresh berkali-kali (setiap refresh pula memulakan semula muatan).
       if (!state.filesLoaded) {
@@ -3826,8 +4364,8 @@
         wrap.innerHTML = `
           <div class="card-3d empty-state" style="grid-column:1/-1; padding:28px;">
             <div style="font-size:2rem; margin-bottom:8px;">⏳</div>
-            <h3 style="font-size:1rem; font-weight:800; margin-bottom:4px;">Memuat senarai fail dari Google Sheet... <b data-files-elapsed>0</b> saat</h3>
-            <p style="font-size:0.86rem;">Fail yang dimuat naik sebelum ini sedang diambil. Jangan refresh — senarai akan muncul sendiri sebaik sahaja selesai.</p>
+            <h3 style="font-size:1rem; font-weight:800; margin-bottom:4px;">Memuat senarai fail dari peranti ini... <b data-files-elapsed>0</b> saat</h3>
+            <p style="font-size:0.86rem;">Fail yang anda muat naik dalam peranti ini sedang dimuatkan.</p>
           </div>`;
         return;
       }
@@ -3837,12 +4375,12 @@
           <div class="card-3d empty-state" style="grid-column:1/-1; padding:28px;">
             <div style="font-size:2rem; margin-bottom:8px;">📁</div>
             <h3 style="font-size:1rem; font-weight:800; margin-bottom:4px;">Belum ada fail dimuat naik</h3>
-            <p style="font-size:0.86rem;">Taip Nama Fail di atas, pilih fail Excel dan tekan <strong>Muat Naik Fail Ini</strong>. Fail akan muncul di sini dan kekal selagi tidak dipadam.</p>
+            <p style="font-size:0.86rem;">Taip Nama Fail di atas, pilih fail Excel dan tekan <strong>Muat Naik Fail Ini</strong>. Fail akan muncul di sini, hanya dalam peranti ini, dan kekal selagi tidak dipadam.</p>
           </div>`;
         return;
       }
       const staleNote = state.filesStale
-        ? `<div style="grid-column:1/-1; font-size:.8rem; color:var(--text-muted);">Memaparkan senarai terakhir — sedang disegarkan dari Google Sheet...</div>`
+        ? `<div style="grid-column:1/-1; font-size:.8rem; color:var(--text-muted);">Memaparkan senarai fail peranti ini.</div>`
         : '';
       wrap.innerHTML = staleNote + files.map((f, idx) => {
         const headers = Array.isArray(f.headers) ? f.headers : [];
@@ -3852,7 +4390,7 @@
           <div class="file-card-head">
             <div>
               <h4>📄 ${escapeHtml(f.name)}</h4>
-              <div class="file-meta">Tab Sheet: <strong>${escapeHtml(f.sheet)}</strong><br/>
+              <div class="file-meta">Dalam peranti ini sahaja${f.source === 'arkib-master' ? ' • dipanggil balik dari arkib Master' : ''}<br/>
               ${Number(f.count || 0).toLocaleString()} rekod • ${headers.length} kolum • ${fmtUploadDate(f.uploadedAt)}<br/>
               ${f.hasKod ? '<span style="color:#059669;font-weight:700;">✓ Ada KODSEKOLAH</span>' : '<span style="color:#92400e;font-weight:700;">Tiada KODSEKOLAH</span>'}</div>
             </div>
@@ -3864,8 +4402,9 @@
             ${headerChipsHtml(headers, sample)}
           </div>
           <div class="file-actions">
+            <button class="btn-3d btn-primary btn-sm" data-sort-file="${idx}" type="button">📊 Sort Data Ini</button>
             <button class="btn-3d btn-white btn-sm" data-view-file="${idx}" type="button">👁️ Lihat Header Penuh</button>
-            <button class="btn-3d btn-danger-soft btn-sm" data-delete-file="${idx}" type="button">🗑️ Padam Fail Ini</button>
+            <button class="btn-3d btn-danger-soft btn-sm" data-delete-file="${idx}" type="button">🗑️ Padam Dari Peranti</button>
           </div>
         </div>`;
       }).join('');
@@ -3874,17 +4413,28 @@
         btn.addEventListener('click', async () => {
           const f = state.files[Number(btn.dataset.deleteFile)];
           if (!f) return;
-          if (!confirm(`Padam fail "${f.name}"?\n\nData dalam Google Sheet (tab ${f.sheet}, ${Number(f.count || 0).toLocaleString()} rekod) juga akan dipadam dan TIDAK boleh dikembalikan.`)) return;
+          if (!confirm(`Padam fail "${f.name}" dari peranti ini?\n\n${Number(f.count || 0).toLocaleString()} rekod dalam peranti ini akan dipadam.\nSalinan arkib Master Admin TIDAK dipadam — hanya Master Admin boleh memadam arkib.`)) return;
           btn.disabled = true;
           try {
             const res = await callGAS({ action: 'deleteFile', fileName: f.name });
-            showToast(res.message || `Fail "${f.name}" telah dipadam.`);
+            showToast(res.message || `Fail "${f.name}" telah dipadam dari peranti ini.`);
+            if (state.currentSchool) {
+              state.currentSchool = null;
+              document.getElementById('schoolResultArea').style.display = 'none';
+              document.getElementById('dashboardPlaceholder').style.display = 'block';
+            }
             await loadMetadata();
             await loadFiles();
           } catch (err) {
             showToast('Gagal padam: ' + err.message, true);
             btn.disabled = false;
           }
+        });
+      });
+      wrap.querySelectorAll('[data-sort-file]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = state.files[Number(btn.dataset.sortFile)];
+          if (f && window.sortLocalFile) window.sortLocalFile(f.sheet);
         });
       });
       wrap.querySelectorAll('[data-view-file]').forEach(btn => {
@@ -3904,10 +4454,12 @@
      * TETAPAN & SERVICE WORKER PWA
      * ======================================================================== */
     document.getElementById('btnTestConn').addEventListener('click', async () => {
-      showToast('Menyegar data...');
-      conn.retryDelay = 5000;
-      const ok = await loadMetadata();
-      if (ok) showToast('Sambungan aktif. Data terkini dimuatkan.');
+      showToast('Menyegar data peranti dan menyemak arkib tertunggak...');
+      await loadMetadata();
+      const ok = await processArchiveQueue();
+      updateArchiveStatusUI();
+      showToast(ok ? 'Data peranti terkini. Tiada arkib tertunggak.'
+        : 'Data peranti terkini, tetapi arkib tertunggak belum dapat dihantar. Ia akan dicuba semula automatik.', !ok);
     });
 
     document.getElementById('btnResetCols').addEventListener('click', () => {
@@ -3926,17 +4478,10 @@
       });
     }
 
-    // Semak sesi log masuk semasa halaman dimuatkan
-    window.addEventListener('DOMContentLoaded', () => {
-      if (localStorage.getItem('ds_auth') === '1' || sessionStorage.getItem('ds_auth') === '1') {
-        localStorage.setItem('ds_auth', '1');
-        document.getElementById('lockScreen').style.display = 'none';
-        document.getElementById('appShell').style.display = 'block';
-        initAfterUnlock();
-      } else {
-        document.getElementById('pinInput').focus();
-      }
-    });
+    // v24: pengguna biasa terus masuk — data peranti sendiri.
+    // Arkib tertunggak dihantar semula bila internet kembali.
+    window.addEventListener('online', () => { processArchiveQueue().catch(() => {}); });
+    window.addEventListener('DOMContentLoaded', () => { initApp(); });
   </script>
 </body>
 </html>

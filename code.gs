@@ -1,1461 +1,447 @@
 /**
  * ============================================================================
- * BACKEND SISTEM DASHBOARD DATA SEKOLAH (MURID, GURU & AKP)
- * Sokongan: Muat Naik Batch Excel, Carian Kod Sekolah, Keselamatan PIN 101010
- * Versi: 4.3 (v21) — listFiles_() lebih pantas: guna kiraan dalam registry,
- * jangan panggil getLastRow() untuk setiap fail.
- * Versi: 4.4 (v23) — muat naik lebih pantas: invalidateMetadata_() dan
- * registerFile_() hanya pada batch pertama/terakhir (bukan setiap batch);
- * listFiles_(verify) semak kiraan sebenar bila diminta (butang Segar).
+ * BACKEND DASHBOARD DATA SEKOLAH v24 — ARKIB MASTER ADMIN SAHAJA
+ * Versi Code.gs: 5.0
+ * ----------------------------------------------------------------------------
+ * PERUBAHAN BESAR v24:
+ * - Pengguna biasa sort data dalam PERANTI MASING-MASING sahaja (index.html).
+ *   Data mereka TIDAK lagi disimpan sebagai data berkongsi yang boleh dilihat
+ *   pengguna lain. Semua tindakan data berkongsi versi lama DITUTUP di sini.
+ * - Setiap fail Excel yang dimuat naik, salinan fail ASAL diarkibkan automatik
+ *   ke folder arkib dalam akaun pemilik skrip ini.
+ * - Hanya Master Admin (kata laluan di bawah, disemak di pelayan) boleh
+ *   menyenaraikan, memanggil balik, memuat turun atau memadam arkib.
+ *
+ * CARA PASANG (WAJIB):
+ * 1. Tukar MASTER_PASSWORD di bawah kepada kata laluan rahsia anda sendiri.
+ *    JANGAN muat naik Code.gs ini ke GitHub/repo awam selepas kata laluan diisi.
+ *    Tampal Code.gs ini HANYA dalam editor Apps Script.
+ * 2. Jalankan fungsi setupArkibMaster() SEKALI dalam editor Apps Script dan
+ *    benarkan kebenaran yang diminta (folder arkib akan dicipta automatik).
+ * 3. Deploy > Manage deployments > Edit > New version. URL Web App kekal sama.
+ *    Tetapan: Execute as = Me, Who has access = Anyone.
  * ============================================================================
  */
 
 const CONFIG = {
-  PASSWORD: '101010',
-  SHEETS: {
-    MURID: 'DATA_MURID',
-    GURU: 'DATA_GURU',
-    AKP: 'DATA_AKP'
-  },
-  // PILIHAN TAMBAHAN: Jika anda mahu baca terus daripada 3 fail Google Sheets
-  // berasingan yang sedia ada dalam Google Drive, masukkan ID fail di sini.
-  // Biarkan kosong '' jika mahu guna 3 tab dalam Google Sheet ini sahaja.
-  EXTERNAL_IDS: {
-    MURID: '',
-    GURU: '',
-    AKP: ''
-  },
-  // v13: Senarai fail generik (satu butang upload). Setiap fail yang dimuat
-  // naik didaftarkan di tab ini supaya TIDAK HILANG selagi tidak dipadam:
-  // nama fail, nama tab Sheet, header (JSON), contoh baris pertama (JSON),
-  // jumlah rekod, tarikh muat naik & sama ada ada KODSEKOLAH.
-  REGISTRY_SHEET: '_SENARAI_FAIL'
+  // WAJIB TUKAR sebelum deploy. Selagi nilai ini tidak ditukar, log masuk
+  // Master Admin akan ditolak oleh pelayan.
+  MASTER_PASSWORD: 'TUKAR_KATA_LALUAN_MASTER_ADMIN',
+  ARCHIVE_FOLDER_NAME: 'Arkib Excel Dashboard Data Sekolah — Master Admin',
+  MAX_ARCHIVE_BYTES: 25 * 1024 * 1024,
+  MAX_CHUNK_BYTES: 1024 * 1024,
+  TOKEN_TTL_MS: 12 * 60 * 60 * 1000
 };
 
-/**
- * Jalankan fungsi ini SEKALI sahaja di editor Apps Script untuk membina 3 tab automatik.
- */
-function setupSistem() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const names = [CONFIG.SHEETS.MURID, CONFIG.SHEETS.GURU, CONFIG.SHEETS.AKP];
+const MIME_BY_EXT = {
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel',
+  csv: 'text/csv'
+};
 
-  names.forEach(function (name) {
-    let sheet = ss.getSheetByName(name);
-    if (!sheet) {
-      sheet = ss.insertSheet(name);
-    }
-    sheet.setFrozenRows(1);
-  });
-  getRegistrySheet_();
-
-  return 'Persediaan 3 tab pangkalan data (DATA_MURID, DATA_GURU, DATA_AKP) + tab _SENARAI_FAIL berjaya.';
+/** Jalankan SEKALI dalam editor Apps Script untuk cipta folder arkib + beri kebenaran. */
+function setupArkibMaster() {
+  const folder = getArchiveFolder_();
+  const pwReady = CONFIG.MASTER_PASSWORD &&
+    CONFIG.MASTER_PASSWORD !== 'TUKAR_KATA_LALUAN_MASTER_ADMIN';
+  return 'Folder arkib sedia: "' + folder.getName() + '". ' +
+    (pwReady
+      ? 'Kata laluan Master Admin sudah ditetapkan. Seterusnya Deploy New version.'
+      : 'AMARAN: kata laluan Master Admin BELUM ditukar dalam Code.gs — log masuk Master akan ditolak sehingga anda menukarnya.');
 }
 
-/**
- * Pintu masuk GET (untuk semakan status API sahaja)
- */
+/** Semakan kesihatan ringkas (tiada data didedahkan). */
 function doGet(e) {
   return jsonResponse_({
     status: 'ok',
     app: 'dashboard-data-sekolah',
-    message: 'API Dashboard Data Sekolah aktif.',
-    version: '4.2'
+    message: 'API arkib Master Admin aktif.',
+    version: '5.0'
   });
 }
 
-/**
- * Pintu masuk POST utama (mengelakkan ralat CORS dengan text/plain JSON)
- */
 function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse_({ status: 'error', message: 'Tiada payload diterima.' });
     }
-
     const req = JSON.parse(e.postData.contents);
+    const action = String(req.action || '');
 
-    // Semakan Kata Laluan Keselamatan
-    if (String(req.pin || '') !== CONFIG.PASSWORD) {
-      return jsonResponse_({ status: 'error', message: 'Kata laluan tidak sah. Akses ditolak.' });
+    // Tindakan data berkongsi versi lama ditutup sepenuhnya — walaupun
+    // seseorang masih membuka app lama, data pengguna lain tidak boleh dicapai.
+    const legacy = ['getMetadata', 'rebuildMetadata', 'getSchoolData', 'queryStats',
+      'queryRows', 'distinctValues', 'uploadBatch', 'uploadFileBatch',
+      'listFiles', 'deleteFile', 'verifyPin'];
+    if (legacy.indexOf(action) !== -1) {
+      return jsonResponse_({
+        status: 'error',
+        message: 'Versi app lama telah ditutup. Data kini hanya dalam peranti masing-masing. Sila buka versi terkini dan muat naik fail Excel anda semula.'
+      });
     }
 
-    const action = req.action;
+    // Pengguna biasa: hanya boleh HANTAR arkib. Tiada tindakan baca untuk mereka.
+    if (action === 'archiveBegin') return jsonResponse_(archiveBegin_(req));
+    if (action === 'archiveChunk') return jsonResponse_(archiveChunk_(req));
 
-    if (action === 'verifyPin') {
-      return jsonResponse_({ status: 'success', message: 'Pengesahan berjaya.' });
-    }
-
-    if (action === 'getMetadata') {
-      return jsonResponse_(getMetadataCached_(req.refresh === true));
-    }
-
-    if (action === 'rebuildMetadata') {
-      return jsonResponse_(getMetadataCached_(true));
-    }
-
-    if (action === 'getSchoolData') {
-      return jsonResponse_(handleGetSchoolData_(req.kodSekolah, req.refresh === true));
-    }
-
-    if (action === 'queryStats') {
-      return jsonResponse_(handleQueryStats_(req));
-    }
-
-    if (action === 'queryRows') {
-      return jsonResponse_(handleQueryRows_(req));
-    }
-
-    if (action === 'distinctValues') {
-      return jsonResponse_(handleDistinctValues_(req));
-    }
-
-    if (action === 'uploadBatch') {
-      return jsonResponse_(handleUploadBatch_(req));
-    }
-
-    // v13 — fail Excel generik (satu butang upload)
-    if (action === 'listFiles') {
-      return jsonResponse_({ status: 'success', files: listFiles_(req.verify === true || req.verify === 'true') });
-    }
-
-    if (action === 'uploadFileBatch') {
-      return jsonResponse_(handleUploadFileBatch_(req));
-    }
-
-    if (action === 'deleteFile') {
-      return jsonResponse_(deleteFile_(req.fileName || req.sheetName || ''));
+    // Master Admin.
+    if (action === 'masterLogin') return jsonResponse_(masterLogin_(req));
+    if (action === 'masterList' || action === 'masterDownloadChunk' || action === 'masterDelete') {
+      if (!verifyMasterToken_(req.masterToken)) {
+        return jsonResponse_({
+          status: 'error',
+          message: 'Sesi Master Admin tidak sah atau telah tamat. Sila log masuk semula.'
+        });
+      }
+      if (action === 'masterList') return jsonResponse_(masterList_());
+      if (action === 'masterDownloadChunk') return jsonResponse_(masterDownloadChunk_(req));
+      return jsonResponse_(masterDelete_(req));
     }
 
     return jsonResponse_({ status: 'error', message: 'Tindakan tidak dikenali: ' + action });
   } catch (err) {
-    return jsonResponse_({
-      status: 'error',
-      message: 'Ralat pelayan: ' + err.message
-    });
+    return jsonResponse_({ status: 'error', message: 'Ralat pelayan: ' + err.message });
   }
 }
 
-/**
- * Dapatkan objek Sheet sasaran mengikut kategori
- */
-function getTargetSheet_(category) {
-  const extId = CONFIG.EXTERNAL_IDS[category];
-  if (extId && extId.trim() !== '') {
-    const extSs = SpreadsheetApp.openById(extId.trim());
-    return extSs.getSheets()[0];
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheetName = CONFIG.SHEETS[category];
-  let sheet = ss.getSheetByName(sheetName);
-  if (!sheet) {
-    sheet = ss.insertSheet(sheetName);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-/**
- * Normalisasi Kod Sekolah (huruf besar, buang ruang kosong & simbol)
- */
-function normalizeCode_(val) {
-  return String(val || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-/**
- * Cari indeks kolum secara fleksibel berdasarkan variasi nama header
- */
-function findColIndex_(headers, candidates) {
-  const normHeaders = headers.map(function (h) {
-    return String(h || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  });
-
-  for (let i = 0; i < candidates.length; i++) {
-    const target = candidates[i].toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const idx = normHeaders.indexOf(target);
-    if (idx !== -1) return idx;
-  }
-  return -1;
-}
-
-/**
- * Ambil senarai header, jumlah rekod, dan senarai sekolah unik dari 3 jadual
- * Dioptimumkan: Hanya baca lajur Kod & Nama Sekolah supaya pantas untuk data besar
- */
-/**
- * ============================================================================
- * CACHE INDEKS (supaya app dibuka dengan pantas)
- * Indeks (header, jumlah rekod, senarai sekolah & lokasi baris setiap sekolah)
- * disimpan dalam Script Properties. Ia dibina semula secara automatik selepas
- * muat naik. Jika data diubah terus dalam Google Sheet, jalankan fungsi
- * binaSemulaIndeks() sekali di editor Apps Script.
- * ============================================================================
- */
-const META_PREFIX = 'META_CHUNK_';
-const META_CHUNK_SIZE = 8000;
-
-function saveJsonToProps_(prefix, obj) {
-  const props = PropertiesService.getScriptProperties();
-  clearJsonFromProps_(prefix);
-  const text = JSON.stringify(obj);
-  const chunks = {};
-  let n = 0;
-  for (let i = 0; i < text.length; i += META_CHUNK_SIZE) {
-    chunks[prefix + n] = text.substring(i, i + META_CHUNK_SIZE);
-    n++;
-  }
-  chunks[prefix + 'COUNT'] = String(n);
-  props.setProperties(chunks, false);
-}
-
-function loadJsonFromProps_(prefix) {
-  const all = PropertiesService.getScriptProperties().getProperties();
-  const n = Number(all[prefix + 'COUNT'] || 0);
-  if (!n) return null;
-  let text = '';
-  for (let i = 0; i < n; i++) {
-    if (all[prefix + i] === undefined) return null;
-    text += all[prefix + i];
-  }
-  try { return JSON.parse(text); } catch (e) { return null; }
-}
-
-function clearJsonFromProps_(prefix) {
-  const props = PropertiesService.getScriptProperties();
-  const all = props.getProperties();
-  Object.keys(all).forEach(function (k) {
-    if (k.indexOf(prefix) === 0) props.deleteProperty(k);
-  });
-}
-
-function invalidateMetadata_() {
-  clearJsonFromProps_(META_PREFIX);
-  bumpDataVersion_();
-}
-
-/** Versi data: berubah setiap kali data dimuat naik / disusun. Cache lama automatik tidak dipakai. */
-function getDataVersion_() {
-  const p = PropertiesService.getScriptProperties();
-  let v = p.getProperty('DATA_VER');
-  if (!v) { v = String(Date.now()); p.setProperty('DATA_VER', v); }
-  return v;
-}
-
-function bumpDataVersion_() {
-  PropertiesService.getScriptProperties().setProperty('DATA_VER', String(Date.now()));
-}
-
-/**
- * Susun setiap tab mengikut Kod Sekolah jika baris sekolah bertaburan.
- * Selepas disusun, data satu sekolah berada dalam satu blok baris, jadi
- * bacaan data sekolah menjadi SANGAT pantas (1 bacaan sahaja setiap tab).
- */
-function sortSheetsIfScattered_(meta) {
-  if (!meta || !meta.index) return false;
-  const lock = LockService.getScriptLock();
-  const hadLock = lock.hasLock();
-  if (!hadLock && !lock.tryLock(3000)) return false;
-  let sorted = false;
-  try {
-    ['MURID', 'GURU', 'AKP'].forEach(function (cat) {
-      const idx = meta.index[cat];
-      if (!idx) return;
-      const kods = Object.keys(idx);
-      if (!kods.length) return;
-      let runs = 0;
-      kods.forEach(function (k) { runs += idx[k].length; });
-      if (runs <= Math.ceil(kods.length * 1.2)) return; // sudah tersusun
-      const headers = meta.headers[cat] || [];
-      const kodIdx = findColIndex_(headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
-      if (kodIdx === -1) return;
-      const sheet = getTargetSheet_(cat);
-      const lastRow = sheet.getLastRow();
-      const lastCol = sheet.getLastColumn();
-      if (lastRow < 3 || lastCol < 1) return;
-      sheet.getRange(2, 1, lastRow - 1, lastCol).sort({ column: kodIdx + 1, ascending: true });
-      sorted = true;
-    });
-    if (sorted) {
-      SpreadsheetApp.flush();
-      bumpDataVersion_();
-    }
-  } finally {
-    if (!hadLock) lock.releaseLock();
-  }
-  return sorted;
-}
-
-function getMetadataCached_(forceRebuild) {
-  if (!forceRebuild) {
-    const cached = loadJsonFromProps_(META_PREFIX);
-    if (cached && cached.status === 'success') {
-      cached.cached = true;
-      cached.dataVer = getDataVersion_();
-      delete cached.index; // indeks baris tidak perlu dihantar ke pelayar
-      return cached;
-    }
-  }
-  let fresh = handleGetMetadata_();
-  try {
-    if (sortSheetsIfScattered_(fresh)) fresh = handleGetMetadata_();
-  } catch (e) {}
-  fresh.dataVer = getDataVersion_();
-  try {
-    saveJsonToProps_(META_PREFIX, fresh);
-  } catch (e) {
-    // Jika indeks terlalu besar untuk disimpan, simpan tanpa indeks baris
-    try {
-      const lite = JSON.parse(JSON.stringify(fresh));
-      delete lite.index;
-      saveJsonToProps_(META_PREFIX, lite);
-    } catch (e2) {}
-  }
-  const out = JSON.parse(JSON.stringify(fresh));
-  delete out.index;
-  out.cached = false;
-  return out;
-}
-
-/**
- * ============================================================================
- * AUTO-SEGAR (SAMBUNGAN SENTIASA SEDIA)
- * Jalankan pasangAutoSegar() SEKALI di editor Apps Script (klik Run).
- * Ia memasang pemicu yang membina semula indeks setiap jam secara automatik,
- * supaya aplikasi sentiasa dibuka dengan pantas dan data sentiasa terkini
- * walaupun data diubah terus dalam Google Sheet. Tiada butang perlu ditekan.
- * ============================================================================
- */
-function pasangAutoSegar() {
-  buangAutoSegar();
-  ScriptApp.newTrigger('autoSegarIndeks_').timeBased().everyHours(1).create();
-  autoSegarIndeks_();
-  return 'Auto-segar dipasang: indeks dibina semula setiap 1 jam.';
-}
-
-function buangAutoSegar() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'autoSegarIndeks_') ScriptApp.deleteTrigger(t);
-  });
-  return 'Auto-segar dibuang.';
-}
-
-function autoSegarIndeks_() {
-  const started = Date.now();
-  const lock = LockService.getScriptLock();
-  // Jangan bina semula semasa muat naik sedang berjalan
-  if (!lock.tryLock(5000)) return;
-  try {
-    getMetadataCached_(true);
-  } finally {
-    lock.releaseLock();
-  }
-  // Sediakan data SETIAP sekolah lebih awal supaya pilihan sekolah keluar serta-merta
-  const meta = loadJsonFromProps_(META_PREFIX);
-  if (meta) panaskanCacheSekolah_(meta, started + 5 * 60 * 1000);
-}
-
-/** Jalankan secara manual untuk sediakan data semua sekolah serta-merta. */
-function sediakanDataSemuaSekolah() {
-  const started = Date.now();
-  let meta = loadJsonFromProps_(META_PREFIX);
-  if (!meta || !meta.index) { getMetadataCached_(true); meta = loadJsonFromProps_(META_PREFIX); }
-  const n = panaskanCacheSekolah_(meta, started + 5 * 60 * 1000);
-  return 'Data ' + n + ' set sekolah telah disediakan.';
-}
-
-/** Jalankan secara manual jika data diubah terus dalam Google Sheet. */
-function binaSemulaIndeks() {
-  const m = getMetadataCached_(true);
-  return 'Indeks dibina semula: ' + m.schools.length + ' sekolah, Murid ' + m.counts.MURID +
-    ', Guru ' + m.counts.GURU + ', AKP ' + m.counts.AKP + '.';
-}
-
-function handleGetMetadata_() {
-  const categories = ['MURID', 'GURU', 'AKP'];
-  const headersMap = {};
-  const countsMap = {};
-  const schoolMap = {};
-  const indexMap = {}; // { CAT: { KOD: [[barisMula, bilangan], ...] } }
-
-  categories.forEach(function (cat) {
-    indexMap[cat] = {};
-    const sheet = getTargetSheet_(cat);
-    const lastRow = sheet.getLastRow();
-    const lastCol = sheet.getLastColumn();
-
-    if (lastRow < 1 || lastCol < 1) {
-      headersMap[cat] = [];
-      countsMap[cat] = 0;
-      return;
-    }
-
-    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
-      return String(h || '').trim();
-    });
-    headersMap[cat] = headers;
-    countsMap[cat] = Math.max(0, lastRow - 1);
-
-    if (lastRow < 2) return;
-
-    const kodIdx = findColIndex_(headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
-    const namaIdx = findColIndex_(headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
-
-    if (kodIdx === -1) return;
-
-    // Baca lajur Kod Sekolah sahaja secara langsung (sangat pantas)
-    const kodVals = sheet.getRange(2, kodIdx + 1, lastRow - 1, 1).getValues();
-    const namaVals = namaIdx !== -1
-      ? sheet.getRange(2, namaIdx + 1, lastRow - 1, 1).getValues()
-      : null;
-
-    const catIdx = indexMap[cat];
-    for (let r = 0; r < kodVals.length; r++) {
-      const kod = normalizeCode_(kodVals[r][0]);
-      if (!kod) continue;
-      const sheetRow = r + 2;
-      const runs = catIdx[kod] || (catIdx[kod] = []);
-      const last = runs[runs.length - 1];
-      if (last && last[0] + last[1] === sheetRow) last[1]++;
-      else runs.push([sheetRow, 1]);
-      const nama = namaVals ? String(namaVals[r][0] || '').trim() : '';
-      if (!schoolMap[kod] || (nama && schoolMap[kod].nama === '')) {
-        schoolMap[kod] = { kod: kod, nama: nama };
-      }
-    }
-  });
-
-  const schools = Object.keys(schoolMap)
-    .sort()
-    .map(function (k) { return schoolMap[k]; });
-
-  let filesList = [];
-  try { filesList = listFiles_(); } catch (e) { filesList = []; }
-
-  return {
-    status: 'success',
-    headers: headersMap,
-    counts: countsMap,
-    schools: schools,
-    files: filesList,
-    index: indexMap,
-    builtAt: new Date().toISOString()
-  };
-}
-
-/**
- * ============================================================================
- * CACHE DATA SEKOLAH (supaya pilih sekolah keluar dalam 1-2 saat)
- * Data setiap sekolah dimampatkan dan disimpan dalam CacheService.
- * ============================================================================
- */
-const SC_CHUNK = 90000;
-const SC_TTL = 21600; // 6 jam (maksimum CacheService)
-
-function scKey_(ver, cat, kod) { return 'S' + ver + '|' + cat + '|' + kod; }
-
-function packJson_(obj) {
-  const blob = Utilities.newBlob(JSON.stringify(obj), 'application/json');
-  return Utilities.base64Encode(Utilities.gzip(blob).getBytes());
-}
-
-function unpackJson_(b64) {
-  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip');
-  return JSON.parse(Utilities.ungzip(blob).getDataAsString());
-}
-
-function scAddEntries_(base, obj, out) {
-  const text = packJson_(obj);
-  let n = 0;
-  for (let i = 0; i < text.length; i += SC_CHUNK) {
-    out[base + '#' + n] = text.substring(i, i + SC_CHUNK);
-    n++;
-  }
-  out[base + '#n'] = String(n);
-}
-
-function scPutMany_(entries, ttl) {
-  const cache = CacheService.getScriptCache();
-  const TTL = ttl || SC_TTL;
-  let batch = {}, size = 0, count = 0;
-  const send = function () {
-    if (!count) return;
-    try { cache.putAll(batch, TTL); }
-    catch (e) {
-      Object.keys(batch).forEach(function (k) { try { cache.put(k, batch[k], TTL); } catch (e2) {} });
-    }
-    batch = {}; size = 0; count = 0;
-  };
-  Object.keys(entries).forEach(function (k) {
-    batch[k] = entries[k];
-    size += entries[k].length;
-    count++;
-    if (count >= 60 || size > 700000) send();
-  });
-  send();
-}
-
-function scGetMany_(bases) {
-  const out = {};
-  try {
-    const cache = CacheService.getScriptCache();
-    const ns = cache.getAll(bases.map(function (b) { return b + '#n'; }));
-    const keys = [];
-    bases.forEach(function (b) {
-      const n = Number(ns[b + '#n'] || 0);
-      for (let i = 0; i < n; i++) keys.push(b + '#' + i);
-    });
-    if (!keys.length) return out;
-    const vals = cache.getAll(keys);
-    bases.forEach(function (b) {
-      const n = Number(ns[b + '#n'] || 0);
-      if (!n) return;
-      let t = '';
-      for (let i = 0; i < n; i++) {
-        const v = vals[b + '#' + i];
-        if (v === undefined || v === null) { t = null; break; }
-        t += v;
-      }
-      if (t) { try { out[b] = unpackJson_(t); } catch (e) {} }
-    });
-  } catch (e) {}
-  return out;
-}
-
-/**
- * Ambil semua rekod Murid, Guru, dan AKP bagi satu Kod Sekolah tertentu
- */
-function handleGetSchoolData_(kodInput, forceRefresh) {
-  const targetKod = normalizeCode_(kodInput);
-  if (!targetKod) {
-    return { status: 'error', message: 'Sila masukkan Kod Sekolah yang sah.' };
-  }
-
-  const categories = ['MURID', 'GURU', 'AKP'];
-  const result = {
-    status: 'success',
-    kodSekolah: targetKod,
-    namaSekolah: '',
-    data: {},
-    fromCache: true
-  };
-
-  const ver = getDataVersion_();
-  result.dataVer = ver;
-  const bases = categories.map(function (c) { return scKey_(ver, c, targetKod); });
-  const cached = forceRefresh ? {} : scGetMany_(bases);
-  let meta = null;
-  const toPut = {};
-
-  categories.forEach(function (cat, i) {
-    let ds = cached[bases[i]];
-    if (!ds) {
-      result.fromCache = false;
-      if (!meta) meta = loadJsonFromProps_(META_PREFIX);
-      ds = readSchoolCategory_(cat, targetKod, meta);
-      scAddEntries_(bases[i], ds, toPut);
-    }
-    result.data[cat] = { headers: ds.headers || [], rows: ds.rows || [] };
-    if (!result.namaSekolah && ds.nama) result.namaSekolah = ds.nama;
-  });
-
-  if (Object.keys(toPut).length) {
-    try { scPutMany_(toPut); } catch (e) {}
-  }
-  return result;
-}
-
-/** Baca rekod satu sekolah bagi satu kategori terus dari Google Sheet. */
-function readSchoolCategory_(cat, targetKod, meta) {
-  const sheet = getTargetSheet_(cat);
-  const lastRow = sheet.getLastRow();
-  const lastCol = sheet.getLastColumn();
-
-  if (lastRow < 2 || lastCol < 1) return { headers: [], rows: [], nama: '' };
-
-  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
-    return String(h || '').trim();
-  });
-
-  const kodIdx = findColIndex_(headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
-  const namaIdx = findColIndex_(headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
-  if (kodIdx === -1) return { headers: headers, rows: [], nama: '' };
-
-  const rows = [];
-  let nama = '';
-  const take = function (row) {
-    if (normalizeCode_(row[kodIdx]) !== targetKod) return;
-    rows.push(row);
-    if (!nama && namaIdx !== -1 && row[namaIdx]) nama = String(row[namaIdx]).trim();
-  };
-
-  // LALUAN PANTAS: guna indeks lokasi baris (hanya baca baris sekolah ini)
-  const index = meta && meta.index ? meta.index : null;
-  if (index && index[cat]) {
-    const runs = index[cat][targetKod] || [];
-    runs.forEach(function (run) {
-      if (run[0] > lastRow) return;
-      const n = Math.min(run[1], lastRow - run[0] + 1);
-      sheet.getRange(run[0], 1, n, lastCol).getDisplayValues().forEach(take);
-    });
-    return { headers: headers, rows: rows, nama: nama };
-  }
-
-  // LALUAN BIASA: baca lajur Kod Sekolah sahaja, kemudian baris yang sepadan
-  const kodCol = sheet.getRange(2, kodIdx + 1, lastRow - 1, 1).getValues();
-  const runsFound = [];
-  for (let r = 0; r < kodCol.length; r++) {
-    if (normalizeCode_(kodCol[r][0]) !== targetKod) continue;
-    const sr = r + 2;
-    const lr = runsFound[runsFound.length - 1];
-    if (lr && lr[0] + lr[1] === sr) lr[1]++;
-    else runsFound.push([sr, 1]);
-  }
-  runsFound.forEach(function (run) {
-    sheet.getRange(run[0], 1, run[1], lastCol).getDisplayValues().forEach(take);
-  });
-  return { headers: headers, rows: rows, nama: nama };
-}
-
-/**
- * Sediakan cache data untuk SEMUA sekolah sekali gus (dipanggil oleh pemicu auto-segar).
- * Jika tab sudah tersusun ikut Kod Sekolah, seluruh tab dibaca berperingkat sekali sahaja.
- */
-function panaskanCacheSekolah_(meta, deadlineMs) {
-  if (!meta || !meta.index) return 0;
-  const ver = getDataVersion_();
-  let done = 0;
-
-  ['MURID', 'GURU', 'AKP'].forEach(function (cat) {
-    if (Date.now() > deadlineMs) return;
-    const idx = meta.index[cat];
-    const headers = meta.headers[cat] || [];
-    if (!idx || !headers.length) return;
-    const kodIdx = findColIndex_(headers, ['KODSEKOLAH', 'KOD_SEKOLAH', 'KOD SEKOLAH', 'KOD']);
-    const namaIdx = findColIndex_(headers, ['NAMA_SEKOLAH', 'NAMASEKOLAH', 'NAMA SEKOLAH', 'SEKOLAH']);
-    if (kodIdx === -1) return;
-    const kods = Object.keys(idx);
-    const contiguous = kods.every(function (k) { return idx[k].length === 1; });
-
-    let entries = {}, entryCount = 0;
-    const flushEntries = function (force) {
-      if (entryCount && (force || entryCount >= 30)) {
-        scPutMany_(entries);
-        entries = {}; entryCount = 0;
-      }
-    };
-    const addSchool = function (kod, rows) {
-      let nama = '';
-      if (namaIdx !== -1) {
-        for (let i = 0; i < rows.length && !nama; i++) nama = String(rows[i][namaIdx] || '').trim();
-      }
-      scAddEntries_(scKey_(ver, cat, kod), { headers: headers, rows: rows, nama: nama }, entries);
-      entryCount++;
-      done++;
-      flushEntries(false);
-    };
-
-    if (contiguous) {
-      const sheet = getTargetSheet_(cat);
-      const lastRow = sheet.getLastRow();
-      const lastCol = headers.length;
-      const STEP = 4000;
-      let curKod = null, curRows = [], stopped = false;
-      for (let r = 2; r <= lastRow; r += STEP) {
-        if (Date.now() > deadlineMs) { stopped = true; break; }
-        const n = Math.min(STEP, lastRow - r + 1);
-        const vals = sheet.getRange(r, 1, n, lastCol).getDisplayValues();
-        for (let i = 0; i < vals.length; i++) {
-          const k = normalizeCode_(vals[i][kodIdx]);
-          if (!k) continue;
-          if (k !== curKod) {
-            if (curKod) addSchool(curKod, curRows);
-            curKod = k; curRows = [];
-          }
-          curRows.push(vals[i]);
-        }
-      }
-      if (!stopped && curKod) addSchool(curKod, curRows);
-    } else {
-      kods.forEach(function (k) {
-        if (Date.now() > deadlineMs) return;
-        const ds = readSchoolCategory_(cat, k, meta);
-        addSchool(k, ds.rows);
-      });
-    }
-    flushEntries(true);
-  });
-  return done;
-}
-
-/**
- * Muat naik data Excel secara berperingkat (Batch Upload)
- */
-function handleUploadBatch_(req) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-
-  try {
-    const category = String(req.category || '').toUpperCase();
-    if (!CONFIG.SHEETS[category]) {
-      return { status: 'error', message: 'Kategori tidak sah: ' + category };
-    }
-
-    const mode = req.mode === 'append' ? 'append' : 'replace';
-    const batchIndex = Number(req.batchIndex || 0);
-    const headers = Array.isArray(req.headers) ? req.headers : [];
-    const rows = Array.isArray(req.rows) ? req.rows : [];
-
-    const sheet = getTargetSheet_(category);
-
-    // Data berubah: indeks lama tidak sah lagi (akan dibina semula selepas muat naik)
-    // v23: cukup sekali pada batch pertama — bukan setiap batch.
-    if (batchIndex === 0) invalidateMetadata_();
-
-    // Batch pertama: tetapkan header atau kosongkan sheet jika mod Replace
-    if (batchIndex === 0) {
-      if (mode === 'replace') {
-        sheet.clearContents();
-        if (headers.length > 0) {
-          sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-          sheet.setFrozenRows(1);
-        }
-      } else if (sheet.getLastRow() === 0 && headers.length > 0) {
-        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-        sheet.setFrozenRows(1);
-      }
-    }
-
-    if (rows.length > 0) {
-      const colCount = headers.length > 0 ? headers.length : sheet.getLastColumn();
-      const normalizedRows = rows.map(function (r) {
-        const out = new Array(colCount);
-        for (let c = 0; c < colCount; c++) {
-          out[c] = (r[c] === undefined || r[c] === null) ? '' : String(r[c]);
-        }
-        return out;
-      });
-
-      const startRow = sheet.getLastRow() + 1;
-      const targetRange = sheet.getRange(startRow, 1, normalizedRows.length, colCount);
-      // Format sebagai teks '@' supaya No KP & No Telefon kekalkan angka sifar di hadapan
-      targetRange.setNumberFormat('@');
-      targetRange.setValues(normalizedRows);
-    }
-
-    const totalNow = Math.max(0, sheet.getLastRow() - 1);
-    // v23: daftar fail hanya pada batch pertama atau terakhir — bukan setiap batch.
-    const isLastLegacy = Number(req.totalRows || 0) > 0 && totalNow >= Number(req.totalRows);
-    if (batchIndex === 0 || isLastLegacy) {
-      try {
-        registerFile_(category, CONFIG.SHEETS[category],
-          batchIndex === 0 ? headers : null,
-          (batchIndex === 0 && rows.length) ? rows[0] : null,
-          totalNow);
-      } catch (e) {}
-    }
-
-    return {
-      status: 'success',
-      category: category,
-      batchIndex: batchIndex,
-      rowsWritten: rows.length,
-      totalRowsNow: totalNow
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/**
- * ============================================================================
- * v13 — FAIL EXCEL GENERIK (SATU BUTANG UPLOAD)
- * Satu nama fail daripada pengguna -> satu tab Google Sheet (DATA_<NAMA>).
- * Daftar fail disimpan dalam tab _SENARAI_FAIL (bukan dalam pelayar sahaja),
- * jadi senarai kekal selagi pengguna tidak tekan Padam — tutup app, tukar
- * telefon atau buka semula pun fail masih ada di app & di Google Sheet.
- * Setiap fail menyimpan header + contoh baris data pertama untuk dipaparkan.
- * ============================================================================
- */
-
-function findFreeSheetName_(ss, baseSheetName) {
-  // v14: Sheet Baharu — jika DATA_KEHADIRAN sudah ada, cari DATA_KEHADIRAN_2,
-  // kemudian _3, _4 ... supaya data lama langsung tidak disentuh.
-  if (!ss.getSheetByName(baseSheetName)) return { sheet: baseSheetName, n: 1 };
-  let n = 2;
-  while (ss.getSheetByName(baseSheetName + '_' + n)) { n++; if (n > 99) break; }
-  return { sheet: baseSheetName + '_' + n, n: n };
-}
-
-function sheetNameForFile_(fileName) {
-  const raw = String(fileName || '').trim().toUpperCase();
-  const norm = raw.replace(/[^A-Z0-9]/g, '');
-  if (norm === 'MURID' || raw.indexOf('MURID') !== -1) return CONFIG.SHEETS.MURID;
-  if (norm === 'GURU' || raw.indexOf('GURU') !== -1) return CONFIG.SHEETS.GURU;
-  if (norm === 'AKP' || raw.indexOf('AKP') !== -1) return CONFIG.SHEETS.AKP;
-  let clean = raw.replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  if (!clean) clean = 'FAIL';
-  clean = clean.substring(0, 40);
-  return 'DATA_' + clean;
-}
-
-function getRegistrySheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(CONFIG.REGISTRY_SHEET);
-  if (!sheet) sheet = ss.insertSheet(CONFIG.REGISTRY_SHEET);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, 7).setValues([[
-      'NAMA_FAIL', 'NAMA_SHEET', 'HEADER_JSON', 'CONTOH_JSON',
-      'JUMLAH_REKOD', 'TARIKH_MUAT_NAIK', 'KODSEKOLAH_ADA'
-    ]]);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function parseJsonCell_(v, fallback) {
-  try {
-    const t = String(v || '').trim();
-    if (!t) return fallback;
-    const out = JSON.parse(t);
-    return out == null ? fallback : out;
-  } catch (e) { return fallback; }
-}
-
-function registerFile_(fileName, sheetName, headers, sampleRow, totalRows) {
-  const reg = getRegistrySheet_();
-  const lastRow = reg.getLastRow();
-  const hasKod = headers
-    ? headers.some(function (h) { return String(h || '').toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf('KODSEKOLAH') !== -1; })
-    : false;
-  let foundRow = -1;
-  let oldHeaders = null, oldSample = null, oldHasKod = false;
-  if (lastRow >= 2) {
-    const vals = reg.getRange(2, 1, lastRow - 1, 7).getValues();
-    for (let i = 0; i < vals.length; i++) {
-      if (String(vals[i][1] || '').trim().toUpperCase() === String(sheetName).toUpperCase()) {
-        foundRow = i + 2;
-        oldHeaders = parseJsonCell_(vals[i][2], []);
-        oldSample = parseJsonCell_(vals[i][3], []);
-        oldHasKod = String(vals[i][6] || '').toUpperCase() === 'YA';
-        break;
-      }
-    }
-  }
-  const finalHeaders = headers && headers.length ? headers : oldHeaders;
-  const finalSample = sampleRow && sampleRow.length ? sampleRow : oldSample;
-  const finalHasKod = headers ? hasKod : oldHasKod;
-  const row = [
-    String(fileName || sheetName),
-    String(sheetName),
-    JSON.stringify(finalHeaders || []),
-    JSON.stringify(finalSample || []),
-    Number(totalRows || 0),
-    new Date().toISOString(),
-    finalHasKod ? 'YA' : 'TIDAK'
-  ];
-  if (foundRow !== -1) reg.getRange(foundRow, 1, 1, 7).setValues([row]);
-  else reg.appendRow(row);
-  return { fileName: row[0], sheetName: sheetName };
-}
-
-function discoverExistingSheets_() {
-  // v13: Data lama (DATA_MURID/GURU/AKP atau DATA_* lain) yang sudah ada
-  // dalam Google Sheet sebelum v13 mesti muncul dalam senarai tanpa perlu
-  // muat naik semula — daftarkan automatik jika belum ada dalam registry.
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const reg = getRegistrySheet_();
-    const lastRow = reg.getLastRow();
-    const known = {};
-    if (lastRow >= 2) {
-      reg.getRange(2, 2, lastRow - 1, 1).getValues().forEach(function (r) {
-        known[String(r[0] || '').trim().toUpperCase()] = true;
-      });
-    }
-    ss.getSheets().forEach(function (sh) {
-      const name = sh.getName();
-      if (name === CONFIG.REGISTRY_SHEET || name.indexOf('DATA_') !== 0) return;
-      if (known[name.toUpperCase()]) return;
-      if (sh.getLastRow() < 1 || sh.getLastColumn() < 1) return;
-      const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
-        .map(function (h) { return String(h || '').trim(); });
-      if (!headers.some(function (h) { return h !== ''; })) return;
-      const sample = sh.getLastRow() >= 2
-        ? sh.getRange(2, 1, 1, sh.getLastColumn()).getDisplayValues()[0]
-        : [];
-      const label = name.replace(/^DATA_/, '').replace(/_/g, ' ').toLowerCase()
-        .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-      registerFile_(label, name, headers, sample, Math.max(0, sh.getLastRow() - 1));
-    });
-  } catch (e) {}
-}
-
-function listFiles_(verifyCounts) {
-  discoverExistingSheets_();
-  const reg = getRegistrySheet_();
-  const lastRow = reg.getLastRow();
-  if (lastRow < 2) return [];
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const vals = reg.getRange(2, 1, lastRow - 1, 7).getValues();
-  const out = [];
-  vals.forEach(function (r) {
-    const sheetName = String(r[1] || '').trim();
-    if (!sheetName) return;
-    // v21: guna kiraan yang tersimpan dalam registry (dikemas kini semasa
-    // muat naik / tindan / sambung) — jangan panggil getLastRow() untuk
-    // setiap fail, itu yang melambatkan senarai. Hanya semak Sheet jika
-    // kiraan tersimpan tiada.
-    // v23: verifyCounts=true (butang Segar) semak kiraan sebenar setiap fail
-    // — penting selepas fail diimport terus dalam Google Sheet (Fail >
-    // Import), supaya kiraan yang dipaparkan tepat walaupun registry lama.
-    let count = Number(r[4] || 0);
-    if (verifyCounts || !count) {
-      try {
-        const sh = ss.getSheetByName(sheetName);
-        if (sh) count = Math.max(0, sh.getLastRow() - 1);
-      } catch (e) {}
-    }
-    out.push({
-      name: String(r[0] || sheetName),
-      sheet: sheetName,
-      headers: parseJsonCell_(r[2], []),
-      sample: parseJsonCell_(r[3], []),
-      count: count,
-      uploadedAt: String(r[5] || ''),
-      hasKod: String(r[6] || '').toUpperCase() === 'YA'
-    });
-  });
-  out.sort(function (a, b) { return String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')); });
-  return out;
-}
-
-function deleteFile_(fileNameOrSheet) {
-  const key = String(fileNameOrSheet || '').trim().toUpperCase();
-  if (!key) return { status: 'error', message: 'Sila nyatakan nama fail yang hendak dipadam.' };
-  const reg = getRegistrySheet_();
-  const lastRow = reg.getLastRow();
-  if (lastRow < 2) return { status: 'error', message: 'Fail tidak ditemui dalam senarai.' };
-  const vals = reg.getRange(2, 1, lastRow - 1, 2).getValues();
-  let foundRow = -1, sheetName = '', fileName = '';
-  for (let i = 0; i < vals.length; i++) {
-    const n = String(vals[i][0] || '').trim().toUpperCase();
-    const sh = String(vals[i][1] || '').trim().toUpperCase();
-    if (n === key || sh === key) { foundRow = i + 2; fileName = String(vals[i][0]); sheetName = String(vals[i][1]); break; }
-  }
-  if (foundRow === -1) return { status: 'error', message: 'Fail tidak ditemui dalam senarai.' };
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(sheetName);
-  if (sh) ss.deleteSheet(sh);
-  reg.deleteRow(foundRow);
-  invalidateMetadata_();
-  return { status: 'success', deleted: fileName, sheet: sheetName, message: 'Fail "' + fileName + '" telah dipadam dari app dan Google Sheet.' };
-}
-
-function handleUploadFileBatch_(req) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const fileName = String(req.fileName || '').trim();
-    if (fileName.length < 2) {
-      return { status: 'error', message: 'Sila isi Nama Fail (contoh: Murid, Guru, AKP, Kehadiran).' };
-    }
-    // v14 — tiga pilihan: 'new' (Sheet Baharu), 'replace' (Ganti/Tindan), 'append' (Sambung ke Bawah)
-    const mode = req.mode === 'append' ? 'append' : (req.mode === 'new' ? 'new' : 'replace');
-    const batchIndex = Number(req.batchIndex || 0);
-    const headers = Array.isArray(req.headers) ? req.headers : [];
-    const rows = Array.isArray(req.rows) ? req.rows : [];
-    if (!headers.length) return { status: 'error', message: 'Fail tiada header (baris pertama kosong).' };
-
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const baseSheetName = sheetNameForFile_(fileName);
-    let sheetName = baseSheetName;
-    let displayName = fileName;
-
-    if (mode === 'new') {
-      if (req.targetSheetName) {
-        // Batch 2+ bagi fail Sheet Baharu: kekal pada tab yang sama (jangan cari _3 pula).
-        // Nota: banding dengan base (bukan nombor di hujung nama sahaja) supaya
-        // "Kehadiran 2025" -> DATA_KEHADIRAN_2025 tidak disalah baca sebagai versi (2025).
-        sheetName = String(req.targetSheetName).trim();
-        if (sheetName !== baseSheetName && sheetName.indexOf(baseSheetName + '_') === 0) {
-          const suffix = sheetName.substring(baseSheetName.length + 1);
-          if (/^[2-9]\d?$/.test(suffix)) displayName = fileName + ' (' + suffix + ')';
-        }
-      } else if (batchIndex === 0) {
-        const free = findFreeSheetName_(ss, baseSheetName);
-        sheetName = free.sheet;
-        if (free.n > 1) displayName = fileName + ' (' + free.n + ')';
-      } else {
-        // Batch susulan tanpa targetSheetName (pelayar lama): guna entri
-        // registry terkini untuk nama ini — elak cipta tab baharu setiap batch.
-        const files = listFiles_();
-        const hit = files.filter(function (f) { return f.name === fileName || f.name.indexOf(fileName + ' (') === 0; })
-          .sort(function (a, b) { return String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')); })[0];
-        if (hit) { sheetName = hit.sheet; displayName = hit.name; }
-      }
-    }
-
-    let sheet = ss.getSheetByName(sheetName);
-    if (!sheet) { sheet = ss.insertSheet(sheetName); sheet.setFrozenRows(1); }
-
-    // Append: header fail baru mesti sama dengan header sedia ada — elak data bercampur kolum.
-    if (mode === 'append' && batchIndex === 0 && sheet.getLastRow() >= 1) {
-      const existing = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
-        .map(function (h) { return String(h || '').trim(); });
-      const same = existing.length === headers.length &&
-        existing.every(function (h, i) { return h.toUpperCase() === String(headers[i] || '').trim().toUpperCase(); });
-      if (existing.length && !same) {
-        return { status: 'error', message: 'Header fail ini tidak sama dengan fail "' + fileName + '" yang sedia ada. Guna mod Ganti, atau pastikan header sama sebelum Sambung ke Bawah.' };
-      }
-    }
-
-    // v23: cukup sekali pada batch pertama — bukan setiap batch.
-    if (batchIndex === 0) invalidateMetadata_();
-
-    if (batchIndex === 0) {
-      if (mode === 'replace') {
-        sheet.clearContents();
-        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-        sheet.setFrozenRows(1);
-      } else if (sheet.getLastRow() === 0) {
-        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-        sheet.setFrozenRows(1);
-      }
-    }
-
-    if (rows.length > 0) {
-      const colCount = headers.length > 0 ? headers.length : sheet.getLastColumn();
-      const normalizedRows = rows.map(function (r) {
-        const out = new Array(colCount);
-        for (let c = 0; c < colCount; c++) {
-          out[c] = (r[c] === undefined || r[c] === null) ? '' : String(r[c]);
-        }
-        return out;
-      });
-      const startRow = sheet.getLastRow() + 1;
-      const targetRange = sheet.getRange(startRow, 1, normalizedRows.length, colCount);
-      targetRange.setNumberFormat('@');
-      targetRange.setValues(normalizedRows);
-    }
-
-    const totalNow = Math.max(0, sheet.getLastRow() - 1);
-    // v23: daftar fail hanya pada batch pertama atau terakhir — bukan setiap batch.
-    if (batchIndex === 0 || req.isLastBatch === true || req.isLastBatch === 'true') {
-      try {
-        registerFile_(displayName, sheetName,
-          batchIndex === 0 ? headers : null,
-          (batchIndex === 0 && rows.length) ? rows[0] : null,
-          totalNow);
-      } catch (e) {}
-    }
-
-    return {
-      status: 'success',
-      fileName: displayName,
-      sheetName: sheetName,
-      category: sheetName,
-      batchIndex: batchIndex,
-      rowsWritten: rows.length,
-      totalRowsNow: totalNow
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/**
- * Helper pulangan JSON
- */
 function jsonResponse_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-
-/**
- * ============================================================================
- * CARIAN MELUAS / STATISTIK SELURUH NEGARA
- * req.categories: ['MURID','GURU','AKP'] (pilih mana-mana)
- * req.conditions: [{ col, value, values, mode: 'in'|'contains'|'equals'|'notempty' }] (semua mesti padan)
- * req.groupBy: nama kolum (pilihan) untuk pecahan, cth. NEGERI
- * ============================================================================
- */
-/**
- * ============================================================================
- * PEMBACA KOLUM PANTAS (dikongsi oleh Kira Jumlah, Pilih Nilai & Papar Senarai)
- * - Kolum yang bersebelahan dibaca dalam SATU panggilan (bukan satu demi satu).
- * - Setiap kolum disimpan (dimampatkan) dalam cache 15 minit. Kunci cache
- *   mengandungi versi data + bilangan baris/kolum, jadi bila data dimuat naik
- *   atau baris ditambah, data lama tidak akan dipakai (keputusan kekal tepat).
- * Pulangkan { indeksKolum: [nilai seperti dipaparkan dalam Sheet, ...] }
- * ============================================================================
- */
-const COL_TTL = 900;          // 15 minit
-const COL_MAX_CHUNKS = 12;    // kolum terlalu besar tidak dicache
-
-function readColsDisp_(cat, sheet, idxList, lastRow, lastCol) {
-  const n = lastRow - 1;
-  const out = {};
-  const uniq = (idxList || []).filter(function (i, k, a) { return i >= 0 && a.indexOf(i) === k; });
-  if (!uniq.length || n < 1) return out;
-  const ver = getDataVersion_();
-  const baseOf = function (i) { return 'C' + ver + '|' + cat + '|' + lastRow + 'x' + lastCol + '|' + i; };
-
-  const hits = scGetMany_(uniq.map(baseOf));
-  const missing = [];
-  uniq.forEach(function (i) {
-    const h = hits[baseOf(i)];
-    if (Array.isArray(h) && h.length === n) out[i] = h; else missing.push(i);
-  });
-  if (!missing.length) return out;
-
-  // Kumpul kolum berdekatan (jarak <= 3) supaya dibaca sekali gus
-  missing.sort(function (a, b) { return a - b; });
-  const runs = [];
-  let s0 = missing[0], e0 = missing[0];
-  for (let k = 1; k < missing.length; k++) {
-    if (missing[k] - e0 <= 3) e0 = missing[k];
-    else { runs.push([s0, e0]); s0 = e0 = missing[k]; }
+/* ============================================================================
+ * FOLDER ARKIB
+ * ========================================================================== */
+function getArchiveFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty('ARCHIVE_FOLDER_ID');
+  if (savedId) {
+    try {
+      const f = DriveApp.getFolderById(savedId);
+      if (!f.isTrashed()) return f;
+    } catch (e) { /* folder hilang — cipta baharu di bawah */ }
   }
-  runs.push([s0, e0]);
-
-  const want = {};
-  missing.forEach(function (i) { want[i] = true; });
-  const entries = {};
-  runs.forEach(function (run) {
-    const st = run[0], en = run[1];
-    const block = sheet.getRange(2, st + 1, n, en - st + 1).getDisplayValues();
-    for (let c = st; c <= en; c++) {
-      if (!want[c]) continue;
-      const j = c - st;
-      const col = new Array(n);
-      for (let r = 0; r < n; r++) col[r] = block[r][j];
-      out[c] = col;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const again = props.getProperty('ARCHIVE_FOLDER_ID');
+    if (again && again !== savedId) {
       try {
-        const tmp = {};
-        scAddEntries_(baseOf(c), col, tmp);
-        if (Number(tmp[baseOf(c) + '#n']) <= COL_MAX_CHUNKS) Object.keys(tmp).forEach(function (k) { entries[k] = tmp[k]; });
+        const f2 = DriveApp.getFolderById(again);
+        if (!f2.isTrashed()) return f2;
       } catch (e) {}
     }
-  });
-  if (Object.keys(entries).length) { try { scPutMany_(entries, COL_TTL); } catch (e) {} }
-  return out;
+    const it = DriveApp.getFoldersByName(CONFIG.ARCHIVE_FOLDER_NAME);
+    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(CONFIG.ARCHIVE_FOLDER_NAME);
+    props.setProperty('ARCHIVE_FOLDER_ID', folder.getId());
+    return folder;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-/**
- * ============================================================================
- * v15 — CARIAN MELUAS UNTUK MANA-MANA FAIL
- * Kunci carian kini ialah NAMA TAB (DATA_MURID, DATA_KEHADIRAN, ...), bukan
- * lagi hanya MURID/GURU/AKP. Kunci lama (MURID/GURU/AKP) dan nama fail
- * ("Kehadiran") turut diterima dan dipetakan ke tab yang betul.
- * ============================================================================
- */
-function normalizeQueryKey_(key) {
-  const raw = String(key || '').trim();
-  if (!raw) return '';
-  const up = raw.toUpperCase();
-  if (up === 'MURID') return CONFIG.SHEETS.MURID;
-  if (up === 'GURU') return CONFIG.SHEETS.GURU;
-  if (up === 'AKP') return CONFIG.SHEETS.AKP;
-  if (up.indexOf('DATA_') === 0) return up;
-  // Nama fail paparan, cth. "Kehadiran (2)" -> cari dalam registry
-  try {
-    const files = listFiles_();
-    for (let i = 0; i < files.length; i++) {
-      if (String(files[i].name || '').toUpperCase() === up) return files[i].sheet;
-    }
-  } catch (e) {}
-  return sheetNameForFile_(raw);
+function cleanText_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().substring(0, max || 200);
 }
 
-function resolveQuerySheet_(key) {
-  const sheetName = normalizeQueryKey_(key);
-  if (!sheetName) return null;
-  try {
-    return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
-  } catch (e) { return null; }
+function extOf_(name) {
+  const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : '';
 }
 
-function handleQueryStats_(req) {
-  const cats = (req.categories || []).map(function (c) { return normalizeQueryKey_(c); })
-    .filter(function (c, i, a) { return c && a.indexOf(c) === i && resolveQuerySheet_(c); });
-  if (!cats.length) return { status: 'error', message: 'Sila pilih sekurang-kurangnya satu fail yang telah dimuat naik.' };
-  const conds = cleanConds_(req.conditions);
-  const groupBy = String(req.groupBy || '').trim();
+function sanitizeMeta_(meta, req) {
+  const m = meta || {};
+  return {
+    displayName: cleanText_(m.displayName || req.displayName, 120),
+    originalName: cleanText_(m.originalName || req.originalName, 180),
+    mode: cleanText_(m.mode, 20),
+    modeLabel: cleanText_(m.modeLabel, 40),
+    targetSheet: cleanText_(m.targetSheet, 60),
+    rows: Math.max(0, Math.min(Number(m.rows) || 0, 10000000)),
+    cols: Math.max(0, Math.min(Number(m.cols) || 0, 1000)),
+    deviceId: cleanText_(m.deviceId, 60),
+    kodSekolah: cleanText_(m.kodSekolah, 30),
+    namaSekolah: cleanText_(m.namaSekolah, 160),
+    jumlahSekolah: Math.max(0, Math.min(Number(m.jumlahSekolah) || 0, 100000)),
+    uploadedAt: cleanText_(m.uploadedAt, 40)
+  };
+}
 
-  const cache = CacheService.getScriptCache();
-  const shape = cats.map(function (c) { const sh = resolveQuerySheet_(c); return sh.getLastRow() + 'x' + sh.getLastColumn(); }).join(',');
-  const ck = 'Q3|' + getDataVersion_() + '|' + shape + '|' + Utilities.base64EncodeWebSafe(
-    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([cats, conds, groupBy])));
-  const hit = cache.get(ck);
-  if (hit && !req.refresh) { try { return JSON.parse(hit); } catch (e) {} }
+/* ============================================================================
+ * ARKIB AUTOMATIK — muat naik berperingkat terus ke folder arkib
+ * (resumable upload: fail besar tidak perlu digabung dalam memori pelayan)
+ * ========================================================================== */
+function archiveBegin_(req) {
+  const originalName = cleanText_(req.originalName, 180) || 'fail.xlsx';
+  const ext = extOf_(originalName);
+  if (!MIME_BY_EXT[ext]) {
+    return { status: 'error', message: 'Jenis fail tidak dibenarkan untuk arkib. Hanya .xlsx, .xls atau .csv.' };
+  }
+  const size = Number(req.size || 0);
+  if (!size || size < 1) return { status: 'error', message: 'Saiz fail arkib tidak sah.' };
+  if (size > CONFIG.MAX_ARCHIVE_BYTES) {
+    return { status: 'error', message: 'Fail melebihi had arkib 25 MB dan tidak diarkibkan.' };
+  }
+  const mimeType = MIME_BY_EXT[ext];
+  const meta = sanitizeMeta_(req.meta, req);
+  const folder = getArchiveFolder_();
+  const stamp = Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyyMMdd-HHmmss');
+  const rand = Utilities.getUuid().substring(0, 6).toUpperCase();
+  const safeBase = (meta.displayName || originalName.replace(/\.[^.]+$/, ''))
+    .replace(/[\\/:*?"<>|]/g, '_').substring(0, 60) || 'Fail';
+  const archiveName = stamp + '_' + safeBase + '_' + rand + '.' + ext;
 
-  const norm = function (v) { return String(v == null ? '' : v).trim().toUpperCase(); };
-  const results = {};
-  cats.forEach(function (cat) {
-    const sheet = resolveQuerySheet_(cat);
-    const lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
-    const res = { total: Math.max(0, lastRow - 1), count: 0, groups: {}, missing: [] };
-    results[cat] = res;
-    if (lastRow < 2 || lastCol < 1) return;
-    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
-    const colOf = function (name) {
-      let i = headers.indexOf(name);
-      if (i === -1) { const n = norm(name); i = headers.findIndex(function (h) { return norm(h) === n; }); }
-      return i;
-    };
-    const condIdx = [];
-    conds.forEach(function (c) {
-      const i = colOf(c.col);
-      if (i === -1) res.missing.push(c.col); else condIdx.push(i);
+  const initRes = UrlFetchApp.fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,createdTime,mimeType,description',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+        'X-Upload-Content-Type': mimeType,
+        'X-Upload-Content-Length': String(size)
+      },
+      payload: JSON.stringify({
+        name: archiveName,
+        parents: [folder.getId()],
+        mimeType: mimeType,
+        description: JSON.stringify(meta)
+      }),
+      muteHttpExceptions: true
     });
-    if (res.missing.length) { res.count = null; return; }
-    const gi = groupBy ? colOf(groupBy) : -1;
-    if (groupBy && gi === -1) res.missing.push(groupBy);
-    const colsData = readColsDisp_(cat, sheet, condIdx.concat(gi >= 0 ? [gi] : []), lastRow, lastCol);
-    const condCols = conds.map(function (c, k) { return { vals: colsData[condIdx[k]], test: makeCondTest_(c) }; });
-    const gVals = gi >= 0 ? colsData[gi] : null;
-    const gLabel = {};
-    for (let r = 0; r < lastRow - 1; r++) {
-      let ok = true;
-      for (let k = 0; k < condCols.length && ok; k++) {
-        ok = condCols[k].test(normQ_(condCols[k].vals[r]));
-      }
-      if (!ok) continue;
-      res.count++;
-      if (gVals) {
-        // Gabung nilai yang sama walaupun beza huruf besar/kecil atau ruang
-        const nk = normQ_(gVals[r]);
-        if (!gLabel[nk]) gLabel[nk] = labelQ_(gVals[r]) || '(Kosong)';
-        const gk = gLabel[nk];
-        res.groups[gk] = (res.groups[gk] || 0) + 1;
-      }
-    }
-  });
-  const out = { status: 'success', results: results, builtAt: new Date().toISOString() };
-  try { const s = JSON.stringify(out); if (s.length < 95000) cache.put(ck, s, COL_TTL); } catch (e) {}
-  return out;
+  const code = initRes.getResponseCode();
+  if (code < 200 || code >= 300) {
+    return { status: 'error', message: 'Gagal memulakan arkib (kod ' + code + '). Pastikan setupArkibMaster() sudah dijalankan dan kebenaran diberi.' };
+  }
+  const headers = initRes.getHeaders();
+  const sessionUrl = headers['Location'] || headers['location'];
+  if (!sessionUrl) return { status: 'error', message: 'Pelayan arkib tidak memberi sesi muat naik.' };
+
+  const uploadId = 'UP-' + Utilities.getUuid();
+  CacheService.getScriptCache().put(uploadId, JSON.stringify({
+    url: sessionUrl, size: size, nextOffset: 0, mimeType: mimeType,
+    archiveName: archiveName, createdAt: Date.now()
+  }), 21600);
+  return { status: 'success', uploadId: uploadId, archiveName: archiveName };
 }
 
-
-
-/**
- * ============================================================================
- * ENJIN SYARAT CARIAN MELUAS (padanan TEPAT)
- * - Nilai dibanding seperti yang DIPAPARKAN dalam Sheet (getDisplayValues),
- *   jadi tarikh, nombor & sifar di depan kekal sama seperti yang dilihat.
- * - Ruang berlebihan / ruang tak nampak dibuang, huruf besar/kecil diabaikan.
- * mode: 'in' (pilih & tick nilai seperti Excel) | 'contains' | 'equals' | 'notempty'
- * ============================================================================
- */
-function normQ_(v) {
-  return String(v == null ? '' : v)
-    .replace(/[\u00A0\u2007\u202F\u200B\u200C\u200D\uFEFF]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toUpperCase();
-}
-
-function labelQ_(v) {
-  return String(v == null ? '' : v)
-    .replace(/[\u00A0\u2007\u202F\u200B\u200C\u200D\uFEFF]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function cleanConds_(list) {
-  return (list || []).filter(function (c) {
-    if (!c || !c.col) return false;
-    const mode = c.mode || 'contains';
-    if (mode === 'in') return Array.isArray(c.values) && c.values.length > 0;
-    if (mode === 'notempty') return true;
-    return normQ_(c.value) !== '';
-  }).slice(0, 8).map(function (c) {
-    const mode = c.mode || 'contains';
+function archiveChunk_(req) {
+  const uploadId = String(req.uploadId || '');
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get(uploadId);
+  if (!raw) return { status: 'error', message: 'Sesi arkib telah tamat. Sila cuba muat naik semula.' };
+  const sess = JSON.parse(raw);
+  const offset = Number(req.offset || 0);
+  if (offset !== sess.nextOffset) {
     return {
-      col: String(c.col),
-      mode: mode,
-      value: mode === 'in' ? '' : String(c.value == null ? '' : c.value),
-      values: mode === 'in' ? c.values.slice(0, 5000).map(function (x) { return String(x == null ? '' : x); }) : []
+      status: 'error',
+      message: 'Bahagian arkib tidak mengikut urutan.',
+      expectedOffset: sess.nextOffset
     };
-  });
-}
-
-function makeCondTest_(c) {
-  const mode = c.mode || 'contains';
-  if (mode === 'notempty') return function (v) { return v !== ''; };
-  if (mode === 'in') {
-    const set = {};
-    (c.values || []).forEach(function (x) { set[normQ_(x)] = true; });
-    return function (v) { return Object.prototype.hasOwnProperty.call(set, v); };
   }
-  const want = normQ_(c.value);
-  if (mode === 'equals') return function (v) { return v === want; };
-  return function (v) { return v.indexOf(want) !== -1; };
+  const bytes = Utilities.base64Decode(String(req.dataBase64 || ''));
+  if (!bytes.length) return { status: 'error', message: 'Bahagian arkib kosong.' };
+  if (bytes.length > CONFIG.MAX_CHUNK_BYTES) {
+    return { status: 'error', message: 'Bahagian arkib terlalu besar.' };
+  }
+  const end = offset + bytes.length - 1;
+  if (offset + bytes.length > sess.size) {
+    return { status: 'error', message: 'Saiz bahagian arkib melebihi saiz fail.' };
+  }
+  const res = UrlFetchApp.fetch(sess.url, {
+    method: 'put',
+    contentType: sess.mimeType,
+    headers: {
+      'Content-Range': 'bytes ' + offset + '-' + end + '/' + sess.size
+    },
+    payload: bytes,
+    muteHttpExceptions: true
+  });
+  const code = res.getResponseCode();
+  if (code === 308) {
+    sess.nextOffset = end + 1;
+    cache.put(uploadId, JSON.stringify(sess), 21600);
+    return { status: 'success', nextOffset: sess.nextOffset, done: false };
+  }
+  if (code === 200 || code === 201) {
+    cache.remove(uploadId);
+    let fileId = '';
+    try { fileId = JSON.parse(res.getContentText()).id || ''; } catch (e) {}
+    return { status: 'success', nextOffset: sess.size, done: true, fileId: fileId };
+  }
+  return { status: 'error', message: 'Gagal menghantar bahagian arkib (kod ' + code + ').' };
 }
 
-function sheetHeadersQ_(sheet, lastCol) {
-  return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
+/* ============================================================================
+ * MASTER ADMIN — kata laluan disemak di pelayan, token bertandatangan
+ * ========================================================================== */
+function masterSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('MASTER_TOKEN_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('MASTER_TOKEN_SECRET', secret);
+  }
+  return secret;
 }
 
-function colOfQ_(headers, name) {
-  let i = headers.indexOf(name);
-  if (i === -1) { const n = normQ_(name); i = headers.findIndex(function (h) { return normQ_(h) === n; }); }
-  return i;
+function b64web_(text) {
+  return Utilities.base64EncodeWebSafe(text).replace(/=+$/, '');
 }
 
-/**
- * ============================================================================
- * CARIAN MELUAS — SENARAI NILAI UNIK SATU KOLUM (untuk menu tick gaya Excel)
- * req.categories, req.col, req.conditions (syarat lain), req.search, req.limit
- * ============================================================================
- */
-function handleDistinctValues_(req) {
-  const cats = (req.categories || []).map(function (c) { return normalizeQueryKey_(c); })
-    .filter(function (c, i, a) { return c && a.indexOf(c) === i && resolveQuerySheet_(c); });
-  if (!cats.length) return { status: 'error', message: 'Sila pilih sekurang-kurangnya satu fail yang telah dimuat naik.' };
-  const col = String(req.col || '').trim();
-  if (!col) return { status: 'error', message: 'Sila pilih kolum dahulu.' };
-  const conds = cleanConds_(req.conditions);
-  const search = normQ_(req.search);
-  const limit = Math.max(50, Math.min(Number(req.limit) || 3000, 5000));
+function makeMasterToken_() {
+  const payload = b64web_(JSON.stringify({
+    role: 'master', iat: Date.now(), exp: Date.now() + CONFIG.TOKEN_TTL_MS
+  }));
+  const sig = Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(payload, masterSecret_())).replace(/=+$/, '');
+  return payload + '.' + sig;
+}
 
+function verifyMasterToken_(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 2) return false;
+    const expected = Utilities.base64EncodeWebSafe(
+      Utilities.computeHmacSha256Signature(parts[0], masterSecret_())).replace(/=+$/, '');
+    if (parts[1].length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= parts[1].charCodeAt(i) ^ expected.charCodeAt(i);
+    if (diff !== 0) return false;
+    let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const payload = JSON.parse(Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString());
+    return payload.role === 'master' && Number(payload.exp) > Date.now();
+  } catch (e) {
+    return false;
+  }
+}
+
+function masterLogin_(req) {
+  if (!CONFIG.MASTER_PASSWORD ||
+      CONFIG.MASTER_PASSWORD === 'TUKAR_KATA_LALUAN_MASTER_ADMIN') {
+    return {
+      status: 'error',
+      message: 'Kata laluan Master Admin belum ditetapkan. Tukar MASTER_PASSWORD dalam Code.gs (editor Apps Script sahaja, jangan muat naik ke repo awam), kemudian Deploy New version.'
+    };
+  }
+  const given = String(req.password || '');
   const cache = CacheService.getScriptCache();
-  const shape = cats.map(function (c) { const sh = resolveQuerySheet_(c); return sh.getLastRow() + 'x' + sh.getLastColumn(); }).join(',');
-  const ck = 'D2|' + getDataVersion_() + '|' + shape + '|' + Utilities.base64EncodeWebSafe(
-    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([cats, col, conds, search, limit])));
-  const hit = cache.get(ck);
-  if (hit && !req.refresh) { try { return JSON.parse(hit); } catch (e) {} }
-
-  const map = {};
-  const missingIn = [];
-  let matchedRows = 0;
-  cats.forEach(function (cat) {
-    const sheet = resolveQuerySheet_(cat);
-    const lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
-    if (lastRow < 2 || lastCol < 1) return;
-    const headers = sheetHeadersQ_(sheet, lastCol);
-    const vi = colOfQ_(headers, col);
-    if (vi === -1) { missingIn.push(cat); return; }
-    const n = lastRow - 1;
-    const condIdx = conds.map(function (c) { return colOfQ_(headers, c.col); });
-    if (condIdx.indexOf(-1) !== -1) return; // data ini tiada kolum syarat lain -> tiada rekod sepadan
-    const colsData = readColsDisp_(cat, sheet, condIdx.concat([vi]), lastRow, lastCol);
-    const condCols = conds.map(function (c, k) { return { vals: colsData[condIdx[k]], test: makeCondTest_(c) }; });
-    const vals = colsData[vi];
-    for (let r = 0; r < n; r++) {
-      let ok = true;
-      for (let k = 0; k < condCols.length && ok; k++) ok = condCols[k].test(normQ_(condCols[k].vals[r]));
-      if (!ok) continue;
-      const key = normQ_(vals[r]);
-      if (search && key.indexOf(search) === -1) continue;
-      matchedRows++;
-      if (map[key]) map[key].n++;
-      else map[key] = { v: labelQ_(vals[r]), n: 1 };
-    }
-  });
-
-  let list = Object.keys(map).map(function (k) { return [map[k].v, map[k].n]; });
-  const distinct = list.length;
-  const truncated = distinct > limit;
-  if (truncated) list.sort(function (a, b) { return b[1] - a[1]; }), list = list.slice(0, limit);
-
-  const out = { status: 'success', col: col, values: list, distinct: distinct, rows: matchedRows, truncated: truncated, missingIn: missingIn };
-  try { const s = JSON.stringify(out); if (s.length < 95000) cache.put(ck, s, COL_TTL); } catch (e) {}
-  return out;
+  const failKey = 'MASTER_LOGIN_FAILS';
+  const fails = Number(cache.get(failKey) || 0);
+  if (fails >= 20) {
+    return { status: 'error', message: 'Terlalu banyak percubaan log masuk Master yang gagal. Cuba semula selepas 15 minit.' };
+  }
+  let diff = given.length ^ CONFIG.MASTER_PASSWORD.length;
+  const n = Math.max(given.length, CONFIG.MASTER_PASSWORD.length);
+  for (let i = 0; i < n; i++) {
+    diff |= (given.charCodeAt(i) || 0) ^ (CONFIG.MASTER_PASSWORD.charCodeAt(i) || 0);
+  }
+  if (diff !== 0) {
+    cache.put(failKey, String(fails + 1), 900);
+    Utilities.sleep(1500);
+    return { status: 'error', message: 'Kata laluan Master Admin salah.' };
+  }
+  cache.remove(failKey);
+  return {
+    status: 'success',
+    message: 'Log masuk Master Admin berjaya.',
+    token: makeMasterToken_(),
+    expiresInMs: CONFIG.TOKEN_TTL_MS
+  };
 }
 
-/**
- * ============================================================================
- * CARIAN MELUAS — SENARAI REKOD (untuk paparan jadual, cetak, Excel & PDF)
- * req.category: 'MURID' | 'GURU' | 'AKP'
- * req.conditions: sama seperti queryStats
- * req.columns: senarai kolum untuk dipaparkan (kosong = semua kolum)
- * req.limit: had rekod dipulangkan (lalai 5000, maksimum 60000)
- * req.sortCol / req.sortAsc: (pilihan) susun di pelayan sebelum dihadkan
- * ============================================================================
- */
-function handleQueryRows_(req) {
-  const cat = normalizeQueryKey_(req.category || '');
-  if (!cat || !resolveQuerySheet_(cat)) return { status: 'error', message: 'Fail tidak sah atau belum dimuat naik.' };
-  const conds = cleanConds_(req.conditions);
-  const limit = Math.max(1, Math.min(Number(req.limit) || 5000, 60000));
-
-  const sheet = resolveQuerySheet_(cat);
-  const lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
-  if (lastRow < 2 || lastCol < 1) {
-    return { status: 'success', category: cat, headers: [], rows: [], count: 0, total: 0, truncated: false };
+function parseArchiveMeta_(description) {
+  try {
+    const m = JSON.parse(description || '{}');
+    return (m && typeof m === 'object') ? m : {};
+  } catch (e) {
+    return {};
   }
-  const nRows = lastRow - 1;
-  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
-  const norm = function (v) { return String(v == null ? '' : v).trim().toUpperCase(); };
-  const colOf = function (name) {
-    let i = headers.indexOf(name);
-    if (i === -1) { const n = norm(name); i = headers.findIndex(function (h) { return norm(h) === n; }); }
-    return i;
-  };
+}
 
-  // Kolum paparan
-  let cols = (req.columns || []).map(function (c) { return colOf(String(c)); })
-    .filter(function (i, k, arr) { return i !== -1 && arr.indexOf(i) === k; }).slice(0, 60);
-  if (!cols.length) cols = headers.map(function (h, i) { return h ? i : -1; }).filter(function (i) { return i !== -1; });
-
-  const missing = [];
-  const condIdx = conds.map(function (c) { const i = colOf(c.col); if (i === -1) missing.push(c.col); return i; });
-  if (missing.length) return { status: 'error', message: 'Kolum tiada dalam data ' + cat + ': ' + missing.join(', ') };
-  const sortIdx = req.sortCol ? colOf(String(req.sortCol)) : -1;
-
-  // Keputusan penuh dicache 15 minit: tekan "Papar Senarai" kali kedua = serta-merta
-  const rk = 'R2|' + getDataVersion_() + '|' + cat + '|' + lastRow + 'x' + lastCol + '|' + Utilities.base64EncodeWebSafe(
-    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([conds, cols, limit, sortIdx, req.sortAsc !== false])));
-  if (!req.refresh) {
-    const hit = scGetMany_([rk])[rk];
-    if (hit && hit.status === 'success') { hit.cached = true; return hit; }
-  }
-
-  // Baca kolum syarat dahulu, kemudian kolum paparan (dari cache jika ada)
-  const colsData = readColsDisp_(cat, sheet, condIdx.concat(cols).concat(sortIdx >= 0 ? [sortIdx] : []), lastRow, lastCol);
-  const dispAt = function (r, i) { return colsData[i][r]; };
-
-  const condObjs = conds.map(function (c, k) { return { i: condIdx[k], test: makeCondTest_(c) }; });
-  const matched = [];
-  for (let r = 0; r < nRows; r++) {
-    let ok = true;
-    for (let k = 0; k < condObjs.length && ok; k++) {
-      ok = condObjs[k].test(normQ_(dispAt(r, condObjs[k].i)));
-    }
-    if (ok) matched.push(r);
-  }
-
-  if (sortIdx >= 0) {
-    const asc = req.sortAsc !== false;
-    matched.sort(function (a, b) {
-      const x = String(dispAt(a, sortIdx) || ''), y = String(dispAt(b, sortIdx) || '');
-      if (!x && y) return 1;
-      if (x && !y) return -1;
-      const nx = Number(x), ny = Number(y);
-      const c = (!isNaN(nx) && !isNaN(ny) && x !== '' && y !== '') ? nx - ny : x.localeCompare(y);
-      return asc ? c : -c;
+function masterList_() {
+  const folder = getArchiveFolder_();
+  const files = [];
+  let totalSize = 0;
+  const it = folder.getFiles();
+  while (it.hasNext() && files.length < 2000) {
+    const f = it.next();
+    if (f.isTrashed()) continue;
+    const meta = parseArchiveMeta_(f.getDescription());
+    const size = f.getSize();
+    totalSize += size;
+    files.push({
+      id: f.getId(),
+      name: f.getName(),
+      originalName: meta.originalName || f.getName(),
+      size: size,
+      mimeType: f.getMimeType(),
+      createdAt: f.getDateCreated().toISOString(),
+      meta: meta
     });
   }
-
-  const take = matched.slice(0, limit);
-  const rows = take.map(function (r) { return cols.map(function (i) { return dispAt(r, i); }); });
-  const out = {
+  files.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  return {
     status: 'success',
-    category: cat,
-    headers: cols.map(function (i) { return headers[i]; }),
-    rows: rows,
-    count: matched.length,
-    total: nRows,
-    truncated: matched.length > take.length,
-    builtAt: new Date().toISOString()
+    folderName: folder.getName(),
+    files: files,
+    totalSize: totalSize
   };
-  try {
-    const tmp = {};
-    scAddEntries_(rk, out, tmp);
-    if (Number(tmp[rk + '#n']) <= 30) scPutMany_(tmp, COL_TTL);
-  } catch (e) {}
-  return out;
+}
+
+function getArchiveFileChecked_(fileId) {
+  const folder = getArchiveFolder_();
+  const file = DriveApp.getFileById(String(fileId || ''));
+  let inFolder = false;
+  const parents = file.getParents();
+  while (parents.hasNext()) {
+    if (parents.next().getId() === folder.getId()) { inFolder = true; break; }
+  }
+  if (!inFolder) throw new Error('Fail ini bukan dalam folder arkib Master Admin.');
+  return file;
+}
+
+function masterDownloadChunk_(req) {
+  const file = getArchiveFileChecked_(req.fileId);
+  const total = file.getSize();
+  const offset = Math.max(0, Number(req.offset || 0));
+  const length = Math.max(1, Math.min(Number(req.length) || 786432, CONFIG.MAX_CHUNK_BYTES));
+  if (offset >= total) {
+    return { status: 'success', dataBase64: '', offset: offset, total: total, done: true };
+  }
+  const end = Math.min(offset + length, total) - 1;
+  const res = UrlFetchApp.fetch(
+    'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(file.getId()) + '?alt=media',
+    {
+      method: 'get',
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+        Range: 'bytes=' + offset + '-' + end
+      },
+      muteHttpExceptions: true
+    });
+  const code = res.getResponseCode();
+  if (code !== 200 && code !== 206) {
+    return { status: 'error', message: 'Gagal membaca fail arkib (kod ' + code + ').' };
+  }
+  let bytes = res.getBlob().getBytes();
+  if (code === 200 && bytes.length > end - offset + 1) {
+    bytes = bytes.slice(offset, end + 1);
+  }
+  return {
+    status: 'success',
+    dataBase64: Utilities.base64Encode(bytes),
+    offset: offset,
+    total: total,
+    done: offset + bytes.length >= total
+  };
+}
+
+function masterDelete_(req) {
+  const file = getArchiveFileChecked_(req.fileId);
+  const name = file.getName();
+  file.setTrashed(true);
+  return { status: 'success', message: 'Fail arkib "' + name + '" telah dipadam.' };
 }
