@@ -1087,7 +1087,7 @@
           </label>
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:700; cursor:pointer; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:12px; padding:10px 12px; width:100%;">
             <input type="radio" name="uploadMode" value="replace" style="accent-color:var(--primary); margin-top:2px;" />
-            <span>🔄 Ganti Data Lama (Tindan) — ganti data lama dalam peranti ini dengan fail baharu<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Sesuai bila fail baharu adalah versi terkini. Fail lama kekal dalam arkib Master Admin.</span></span>
+            <span>🔄 Ganti Data Lama (Tindan) — ganti data lama dalam peranti ini dengan fail baharu<br/><span style="font-weight:500; font-size:0.8rem; color:var(--text-sub);">Sesuai bila fail baharu adalah versi terkini..</span></span>
           </label>
           <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:700; cursor:pointer; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; padding:10px 12px; width:100%;">
             <input type="radio" name="uploadMode" value="append" style="accent-color:var(--primary); margin-top:2px;" />
@@ -1597,7 +1597,7 @@
         const ds = resolveLocalDataset(payload.fileName || payload.sheetName || '');
         if (!ds) throw localError('Fail tidak ditemui dalam peranti ini.');
         await deleteLocalDataset(ds.sheet);
-        return { status: 'success', message: `Fail "${ds.name}" telah dipadam dari peranti ini. Salinan arkib Master Admin kekal.` };
+        return { status: 'success', message: `Fail "${ds.name}" telah dipadam dari peranti ini.` };
       }
       if (action === 'getSchoolData') {
         const kod = normalizeCodeLocal(payload.kodSekolah);
@@ -2081,7 +2081,7 @@
     }
     async function deleteMasterFile(f, btn) {
       if (!f || btn.disabled) return;
-      if (!confirm(`Padam fail arkib "${(f.meta && f.meta.displayName) || f.name}"?\n\nFail ini akan dibuang dari folder arkib Master Admin.`)) return;
+      if (!confirm(`Padam fail arkib "${(f.meta && f.meta.displayName) || f.name}"?\n\nFail ini akan dibuang dari folder.`)) return;
       btn.disabled = true;
       try {
         await callGAS({ action: 'masterDelete', fileId: f.id });
@@ -4017,7 +4017,7 @@
           ? '🆕 Akan disimpan sebagai fail baharu dalam peranti ini: <strong>' + escapeHtml(r.display) + '</strong>. Data lama dalam peranti kekal.'
           : '🆕 Akan disimpan sebagai fail baharu dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong>.';
       } else if (mode === 'replace') {
-        el.innerHTML = '🔄 Akan MENGGANTIKAN data lama dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong> — fail lama kekal dalam arkib Master Admin.';
+        el.innerHTML = '🔄 Akan MENGGANTIKAN data lama dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong> .';
       } else {
         el.innerHTML = '➕ Akan DITAMBAH di bawah data lama dalam peranti ini: <strong>' + escapeHtml(String(name).trim()) + '</strong> — baris baharu disambung di bawah data lama.';
       }
@@ -4231,11 +4231,11 @@
           const r = resolveNewSheet(fileName);
           targetSheetName = r.sheet;
           finalDisplayName = r.display;
-          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nFail Baharu: fail ini akan disimpan sebagai "${finalDisplayName}" dalam peranti ini.\nData lama dalam peranti tidak disentuh, dan salinan asalnya sudah ada dalam arkib Master Admin. Teruskan?`)) return;
+          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nFail Baharu: fail ini akan disimpan sebagai "${finalDisplayName}" dalam peranti ini.\nData lama dalam peranti tidak disentuh. Teruskan?`)) return;
         }
       } else if (mode === 'replace') {
         if (existing) {
-          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nGanti Data Lama akan menggantikan data dalam peranti ini dengan fail baharu.\nFail lama tidak hilang — salinan asalnya sudah tersimpan dalam arkib Master Admin sejak ia dimuat naik dahulu. Teruskan?`)) return;
+          if (!confirm(`Fail "${existing.name}" sudah ada dalam peranti ini (${Number(existing.count || 0).toLocaleString()} rekod).\n\nGanti Data Lama akan menggantikan data dalam peranti ini dengan fail baharu.\nTeruskan?`)) return;
         }
       } else { // append — Sambung ke Bawah
         if (existing) {
@@ -4299,7 +4299,7 @@
             uploadedAt: new Date().toISOString(),
             ...schoolMeta
           });
-          progTxt.textContent = 'Data siap disort dalam peranti ini. Menghantar salinan asal ke arkib Master Admin...';
+          progTxt.textContent = 'Data siap disort dalam peranti ini....';
           const ok = await processArchiveQueue((pct) => {
             progBar.style.width = Math.round(25 + pct * 0.75) + '%';
             progTxt.textContent = `Mengarkibkan fail asal untuk Master Admin... ${pct}%`;
@@ -4411,7 +4411,7 @@
         btn.addEventListener('click', async () => {
           const f = state.files[Number(btn.dataset.deleteFile)];
           if (!f) return;
-          if (!confirm(`Padam fail "${f.name}" dari peranti ini?\n\n${Number(f.count || 0).toLocaleString()} rekod dalam peranti ini akan dipadam.\nSalinan arkib Master Admin TIDAK dipadam — hanya Master Admin boleh memadam arkib.`)) return;
+          if (!confirm(`Padam fail "${f.name}" dari peranti ini?\n\n${Number(f.count || 0).toLocaleString()} rekod dalam peranti ini akan dipadam.\n.`)) return;
           btn.disabled = true;
           try {
             const res = await callGAS({ action: 'deleteFile', fileName: f.name });
